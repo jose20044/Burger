@@ -1,764 +1,1371 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#C8321E">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Inventario">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
-<title>Inventario BK</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
-<style>
-:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-html{-webkit-text-size-adjust:100%}
-body{margin:0}
-[hidden]{display:none!important}
-img{max-width:100%}
-</style>
-<style>
-/* Layout: una columna angosta tipo planilla de cocina; pestañas arriba, lista agrupada por categoría, hoja inferior para anotar. */
-:root{
-  --bg:#F0F2F0; --surface:#FFFFFF; --ink:#1E1C1A; --muted:#66655F; --line:#D8DBD6;
-  --accent:#C8321E; --accent-ink:#FFFFFF; --warn:#B7790A; --warn-bg:#FBEFD2; --ok:#2C7048; --ok-bg:#DDF0E4;
-  --bad-bg:#F9DDD8; --scrim:rgba(20,18,16,.5);
-  --f-display:"Barlow Condensed","Arial Narrow",sans-serif;
-  --f-body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
-}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#161615; --surface:#222120; --ink:#F2EFEA; --muted:#A5A19A; --line:#37352F;
-  --accent:#F0553F; --accent-ink:#1A0B08; --warn:#F2B840; --warn-bg:#3B2F12; --ok:#5BBE82; --ok-bg:#16301F;
-  --bad-bg:#40201B; --scrim:rgba(0,0,0,.65); color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#161615; --surface:#222120; --ink:#F2EFEA; --muted:#A5A19A; --line:#37352F;
-  --accent:#F0553F; --accent-ink:#1A0B08; --warn:#F2B840; --warn-bg:#3B2F12; --ok:#5BBE82; --ok-bg:#16301F;
-  --bad-bg:#40201B; --scrim:rgba(0,0,0,.65); color-scheme:dark}
-*{box-sizing:border-box}
-body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.4;
-  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 40px}
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
-.app{max-width:720px;margin:0 auto}
-header{padding:18px 0 10px}
-h1{font-family:var(--f-display);font-weight:700;font-size:2.1rem;line-height:1;letter-spacing:.01em;margin:0;text-transform:uppercase}
-#sub{margin:6px 0 0;color:var(--muted);font-size:.9rem}
-.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);display:flex;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}
-.tab{flex:1;min-height:44px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;font:600 .95rem var(--f-body);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
-.tab[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.badge{background:var(--accent);color:var(--accent-ink);border-radius:99px;font-size:.75rem;min-width:20px;height:20px;padding:0 6px;display:inline-flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
-main{padding-top:14px;display:flex;flex-direction:column;gap:14px}
-.note{color:var(--muted);margin:0}
-.bar{display:flex;gap:8px}
-input,select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 12px;width:100%;min-width:0}
-input:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:600 .95rem var(--f-body);cursor:pointer;white-space:nowrap}
-.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.btn.danger{color:var(--accent);border-color:var(--accent)}
-.btn:disabled{opacity:.5}
-.group{display:flex;flex-direction:column;gap:6px}
-.group h2{font-family:var(--f-display);font-weight:600;font-size:1.05rem;letter-spacing:.08em;text-transform:uppercase;margin:8px 0 0;color:var(--muted)}
-.row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;min-height:56px;padding:8px 12px;background:var(--surface);border:1px solid var(--line);border-radius:8px;color:var(--ink);font:inherit;cursor:pointer}
-.row .name{flex:1;min-width:0}
-.row .name b{display:block;font-weight:600;overflow-wrap:anywhere}
-.row .name small{color:var(--muted)}
-.qty{font-family:var(--f-display);font-weight:700;font-size:1.6rem;line-height:1;text-align:right;font-variant-numeric:tabular-nums}
-.qty small{font:500 .8rem var(--f-body);color:var(--muted);margin-left:3px}
-.pill{font-size:.75rem;font-weight:600;border-radius:99px;padding:2px 9px;white-space:nowrap}
-.pill.pedir{background:var(--bad-bg);color:var(--accent)}
-.pill.ok{background:var(--ok-bg);color:var(--ok)}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:8px}
-.card h3{font-family:var(--f-display);font-weight:700;font-size:1.3rem;margin:0;text-transform:capitalize}
-.line{display:flex;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums}
-.line span:first-child{min-width:0;overflow-wrap:anywhere}
-.meter{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
-.meter i{display:block;height:100%;background:var(--accent)}
-.seg{display:flex;gap:6px}
-.seg .tab{font-size:.9rem}
-.empty{text-align:center;padding:36px 8px;display:flex;flex-direction:column;gap:12px;align-items:center}
-.empty h2{font-family:var(--f-display);font-size:1.6rem;margin:0;text-transform:uppercase}
-pre.out{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px;margin:0;white-space:pre-wrap;font:inherit;font-size:.95rem;overflow-wrap:anywhere}
-#sheet{position:fixed;inset:0;z-index:40;background:var(--scrim);display:flex;align-items:flex-end;justify-content:center}
-.panel{background:var(--bg);width:100%;max-width:720px;max-height:92%;overflow:auto;border-radius:14px 14px 0 0;padding:16px max(16px,env(safe-area-inset-left,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:12px}
-.panel h2{font-family:var(--f-display);font-weight:700;font-size:1.6rem;margin:0;text-transform:uppercase;overflow-wrap:anywhere}
-.field{display:flex;flex-direction:column;gap:4px}
-.field label{font-size:.85rem;font-weight:600;color:var(--muted)}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.chips{display:flex;gap:6px;flex-wrap:wrap}
-.chips .btn{min-width:56px;padding:0 10px}
-.preview{margin:0;color:var(--muted)}
-.preview b{color:var(--ink);font-variant-numeric:tabular-nums}
-#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:50;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;max-width:90%;font-weight:500}
-@media (prefers-reduced-motion:no-preference){.row,.btn,.tab{transition:background-color .12s,border-color .12s}}
-textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 12px;width:100%;margin:8px 0}
-.plaitem{border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--surface)}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-</style>
-</head>
-<body>
-<div class="app">
-  <header>
-    <h1>Inventario BK</h1>
-    <p id="sub">Conectando…</p>
-  </header>
-  <nav class="tabs" id="tabs" role="tablist">
-    <button class="tab" role="tab" data-tab="inv" aria-selected="true">Inventario</button>
-    <button class="tab" role="tab" data-tab="ped" aria-selected="false">Pedido <span class="badge" id="pedBadge" hidden></span></button>
-    <button class="tab" role="tab" data-tab="con" aria-selected="false">Consumo</button>
-    <button class="tab" role="tab" data-tab="pla" aria-selected="false">Planilla</button>
-  </nav>
-  <main id="view"></main>
-</div>
-<div id="sheet" hidden></div>
-<div id="toast" hidden></div>
-
-<script src="xlsx.mini.min.js"></script>
-<script>
-(async function(){
-const $ = s => document.querySelector(s);
-const el = (tag, props = {}, ...kids) => {
-  const n = document.createElement(tag);
-  for (const k in props) {
-    const v = props[k];
-    if (k === 'class') n.className = v;
-    else if (k === 'text') n.textContent = v;
-    else if (k === 'value') n.value = v;
-    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
-    else if (v === true) n.setAttribute(k, '');
-    else if (v !== false && v != null) n.setAttribute(k, v);
-  }
-  for (const c of kids.flat(Infinity)) { if (c == null || c === false) continue; n.append(c.nodeType ? c : document.createTextNode(String(c))); }
-  return n;
-};
-const fmt = n => Number(n).toLocaleString('es-CL', { maximumFractionDigits: 1 });
-const r2 = n => Math.round(n * 100) / 100;
-const dayKey = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-const today = () => dayKey(new Date());
-const parseDay = s => new Date(s + 'T12:00:00');
-const fmtDay = s => new Intl.DateTimeFormat('es-CL', { weekday: 'long', day: 'numeric', month: 'long' }).format(parseDay(s));
-const fmtMonth = s => new Intl.DateTimeFormat('es-CL', { month: 'long', year: 'numeric' }).format(parseDay(s + '-15'));
-
-const CATALOGO = [
-  ['Papas y fritos','Aros de Cebolla','un','800001'],
-  ['Papas y fritos','Cheese Pillows','un','1000152'],
-  ['Papas y fritos','Chicken Fries x 1300 Uni','un','1000219'],
-  ['Papas y fritos','Papas Farm Frites','kg','800045'],
-  ['Bebidas','Cachantun Gas','un','1000121'],
-  ['Bebidas','Cachantun Sin Gas','un','1000122'],
-  ['Bebidas','Jarabe 7UP 19 Lts','caja','1000119'],
-  ['Bebidas','Jarabe Bilz 19 Lts','caja','1000125'],
-  ['Bebidas','Jarabe Crush 19 Lts','caja','1000118'],
-  ['Bebidas','Jarabe Kem 19 Lts','caja','1000120'],
-  ['Bebidas','Jarabe Pap 19 Lts','caja','1000126'],
-  ['Bebidas','Jarabe Pepsi 19 Lts','caja','1000117'],
-  ['Bebidas','Jarabe Pepsi Zero 19 Lts','caja','1000144'],
-  ['Bebidas','Jugo Watss NLight','un','1000222'],
-  ['Bebidas','Lata Crush','un','1000147'],
-  ['Bebidas','Lata Kem','un','1000135'],
-  ['Bebidas','Lata Pepsi 350 cc','un','1000136'],
-  ['Bebidas','Lata Pepsi Zero','un','1000145'],
-  ['Bebidas','Redbull Lata 250cc x24','un','800016'],
-  ['Bebidas','Redbull Sugar Free Lata','un','800017'],
-  ['Bebidas','Redbull Yellow Lata 250cc','un','800018'],
-  ['Verduras','Cebolla Bolsa','bolsa','1000036'],
-  ['Verduras','Lechuga Procesada Bolsa','bolsa','1000038'],
-  ['Verduras','Lechuga Variedad 500 Gr','un','1000057'],
-  ['Verduras','Palta Procesada','kg','1100009'],
-  ['Verduras','Rucula Pre Elaborada','un','1000064'],
-  ['Verduras','Tomate','kg','1000037'],
-  ['Carnes','Chicken Patty','un','800003'],
-  ['Carnes','Chicken Patty Vegetal','un','800011'],
-  ['Carnes','H. Steakhouse XT 7oz','un','1020340'],
-  ['Carnes','Mega Patty','un','800041'],
-  ['Carnes','Nuggets','un','800006'],
-  ['Carnes','Nuggets Vegetal','un','800010'],
-  ['Carnes','Pollo JR 1x256 Un','un','1100013'],
-  ['Carnes','Rebel Patty','un','1000149'],
-  ['Carnes','Whopper Patty','un','800020'],
-  ['Carnes','Tocino','un','900045'],
-  ['Lácteos','Queso Cheddar 1x18.16','un','900027'],
-  ['Pan','Pan Especiales 24 Un','un','1000151'],
-  ['Pan','Pan Hamburguesa 30 Un','un','1000150'],
-  ['Pan','Pan Masa Madre 20Ux9','un','1000154'],
-  ['Pan','Pan Papas 20 Unds x 9','un','1020339'],
-  ['Pan','Pan Whopper congelado sésamo','un','1020343'],
-  ['Pan','Pan Whopper 20 Un','un','1000048'],
-  ['Pan','Pan Whopper Queso','un','1000071'],
-  ['Pan','Medialunas 40 x24U','un','1100222'],
-  ['Postres','Chocorisimo Dulce','un','800073'],
-  ['Postres','Compota Manzana','un','1000221'],
-  ['Postres','Donut Sabor Fresa','un','1100216'],
-  ['Postres','Donut Tricolor x 36','un','1100218'],
-  ['Postres','Empanada de Queso','un','800051'],
-  ['Postres','Muffin Tulipe Choc','un','1100219'],
-  ['Postres','Pie Chocolate x 48 Un','un','800025'],
-  ['Postres','Pie de Manzana','un','800014'],
-  ['Otros','Premium Genérico','un','100000'],
-  ['Otros','Mezcla Premium Bocado','kg','900046'],
-  ['Otros','Vaso Cerámica','un','1100256']
-];
-
-const S = { items: new Map(), usage: new Map(), tab: 'inv', q: '', mode: 'day', itemsReady: false, usageReady: false, readOnly: false, db: null };
-
-// cola de escrituras: una a la vez
-let chain = Promise.resolve();
-const queue = fn => { const p = chain.then(fn); chain = p.catch(() => {}); return p; };
-
-let toastT;
-function toast(msg) {
-  const t = $('#toast'); t.textContent = msg; t.hidden = false;
-  clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3200);
-}
-
-function threshold(it) { return it.min > 0 ? it.min : (it.par > 0 ? it.par * 0.5 : null); }
-function needs(it) { const t = threshold(it); return t != null && (it.stock || 0) <= t; }
-function orderQty(it) { return it.par > 0 ? Math.max(0, r2(it.par - (it.stock || 0))) : null; }
-function sortedItems() {
-  return [...S.items.values()].sort((a, b) => (a.cat || '').localeCompare(b.cat || '', 'es') || (a.name || '').localeCompare(b.name || '', 'es'));
-}
-function avgUse(id) {
-  const cutoff = dayKey(new Date(Date.now() - 30 * 864e5));
-  let sum = 0, first = null;
-  for (const [d, u] of S.usage) {
-    if (d >= cutoff) { const q = (u.used || {})[id]; if (q) { sum += q; if (!first || d < first) first = d; } }
-  }
-  if (!sum) return 0;
-  const span = Math.max(7, Math.round((Date.now() - parseDay(first)) / 864e5) + 1);
-  return sum / span;
-}
-const itemName = id => (S.items.get(id) || {}).name || '(producto eliminado)';
-const itemUnit = id => (S.items.get(id) || {}).unit || '';
-
-// ---------- escrituras ----------
-async function applyMove(item, mode, qty) {
-  const id = item.id, cur = item.stock || 0;
-  const out = mode === 'uso' || mode === 'merma';
-  let next = out ? cur - qty : mode === 'recibo' ? cur + qty : qty;
-  next = Math.max(0, r2(next));
-  await S.db.doc('items/' + id).update({ stock: next, updated: Date.now() });
-  const ref = S.db.doc('usage/' + today());
-  const snap = await ref.get();
-  const base = { day: today(), used: {}, received: {}, waste: {}, counted: {} };
-  if (mode === 'conteo') {
-    const patch = { counted: { [id]: { real: next, diff: r2(next - cur) } } };
-    if (snap.exists) await ref.update(patch); else await ref.set({ ...base, ...patch });
-    return;
-  }
-  const key = mode === 'uso' ? 'used' : mode === 'recibo' ? 'received' : 'waste';
-  if (snap.exists) {
-    const prev = ((snap.data()[key] || {})[id]) || 0;
-    await ref.update({ [key]: { [id]: r2(prev + qty) } });
-  } else {
-    await ref.set({ ...base, [key]: { [id]: qty } });
-  }
-}
-async function saveItem(item, data) {
-  if (item) await S.db.doc('items/' + item.id).update({ ...data, updated: Date.now() });
-  else { const ref = S.db.collection('items').doc(); await ref.set({ ...data, stock: 0, created: Date.now(), updated: Date.now() }); }
-}
-async function seed() {
-  for (const [cat, name, unit, code] of CATALOGO) {
-    await S.db.collection('items').doc().set({ cat, name, unit, code, stock: 0, min: 0, par: 0, created: Date.now(), updated: Date.now() });
-  }
-}
-
-// ---------- hoja inferior ----------
-function closeSheet() { const sh = $('#sheet'); sh.hidden = true; sh.replaceChildren(); }
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#sheet').hidden) closeSheet(); });
-
-function openSheet(item, start) {
-  if (S.readOnly) { toast('Tienes acceso solo de lectura. Pide permiso de edición para anotar.'); return; }
-  const sh = $('#sheet'); sh.replaceChildren(); sh.hidden = false;
-  sh.onclick = e => { if (e.target === sh) closeSheet(); };
-  const panel = el('div', { class: 'panel', role: 'dialog', 'aria-modal': 'true' });
-  sh.append(panel);
-  const show = which => { panel.replaceChildren(); (which === 'mov' ? movPanel : editPanel)(); };
-
-  function movPanel() {
-    let mode = 'uso', qty = '';
-    const unit = item.unit || '';
-    const input = el('input', { id: 'qty', type: 'number', inputmode: 'decimal', min: '0', step: 'any', placeholder: '0' });
-    const prev = el('p', { class: 'preview' });
-    const save = el('button', { class: 'btn primary', text: 'Guardar' });
-    const modes = { uso: 'Usé', recibo: 'Recibí', merma: 'Merma', conteo: 'Conté' };
-    const seg = el('div', { class: 'seg', role: 'tablist' });
-    const upd = () => {
-      const q = parseFloat(input.value);
-      const cur = item.stock || 0;
-      const ok = q >= 0 && !isNaN(q);
-      const next = !ok ? null : Math.max(0, r2(mode === 'uso' || mode === 'merma' ? cur - q : mode === 'recibo' ? cur + q : q));
-      prev.replaceChildren(...[ 'Ahora hay ', el('b', { text: fmt(cur) + ' ' + unit }) ].concat(next != null ? [ ' · quedará en ', el('b', { text: fmt(next) + ' ' + unit }) ] : []));
-      save.disabled = !ok || (mode !== 'conteo' && q === 0);
-      seg.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.m === mode));
-    };
-    for (const m in modes) seg.append(el('button', { class: 'tab', 'data-m': m, text: modes[m], onclick: () => { mode = m; upd(); } }));
-    const chips = el('div', { class: 'chips' }, [1, 5, 10, 20].map(n => el('button', { class: 'btn', text: '+' + n, onclick: () => { input.value = r2((parseFloat(input.value) || 0) + n); upd(); } })));
-    input.addEventListener('input', upd);
-    save.addEventListener('click', () => {
-      const q = parseFloat(input.value);
-      save.disabled = true;
-      queue(() => applyMove(item, mode, q)).then(() => { toast(modes[mode] + ' ' + fmt(q) + ' ' + unit + ' de ' + item.name); closeSheet(); })
-        .catch(() => { toast('No se pudo guardar. Intenta de nuevo.'); upd(); });
-    });
-    panel.append(
-      el('h2', { text: item.name }),
-      el('p', { class: 'note', text: (item.cat || 'Sin categoría') + ' · se anota en el día de hoy' }),
-      seg,
-      el('div', { class: 'field' }, el('label', { for: 'qty', text: 'Cantidad (' + (unit || 'unidades') + ')' }), input),
-      chips, prev,
-      el('div', { class: 'bar' }, el('button', { class: 'btn', text: 'Editar producto', onclick: () => show('edit') }), save)
-    );
-    upd();
-    setTimeout(() => input.focus(), 50);
-  }
-
-  function editPanel() {
-    const cats = [...new Set([...S.items.values()].map(i => i.cat).filter(Boolean))].sort();
-    const f = (id, label, props) => el('div', { class: 'field' }, el('label', { for: id, text: label }), el('input', { id, ...props }));
-    const name = f('f-name', 'Producto', { type: 'text', value: item ? item.name : '' });
-    const cat = f('f-cat', 'Categoría', { type: 'text', list: 'cats', value: item ? (item.cat || '') : '' });
-    const unit = f('f-unit', 'Unidad (un, kg, caja…)', { type: 'text', value: item ? (item.unit || '') : 'un' });
-    const min = f('f-min', 'Pedir cuando baje de', { type: 'number', inputmode: 'decimal', min: '0', step: 'any', value: item ? (item.min || 0) : 0 });
-    const par = f('f-par', 'Stock ideal', { type: 'number', inputmode: 'decimal', min: '0', step: 'any', value: item ? (item.par || 0) : 0 });
-    const men = f('f-men', 'Consumo mensual (opcional)', { type: 'number', inputmode: 'decimal', min: '0', step: 'any', value: item ? (item.mensual || 0) : 0 });
-    const dl = el('datalist', { id: 'cats' }, cats.map(c => el('option', { value: c })));
-    const save = el('button', { class: 'btn primary', text: 'Guardar', onclick: () => {
-      const data = { name: name.querySelector('input').value.trim(), cat: cat.querySelector('input').value.trim(), unit: unit.querySelector('input').value.trim(),
-        min: Math.max(0, parseFloat(min.querySelector('input').value) || 0), par: Math.max(0, parseFloat(par.querySelector('input').value) || 0), mensual: Math.max(0, parseFloat(men.querySelector('input').value) || 0) };
-      if (!data.name) { toast('Escribe el nombre del producto.'); return; }
-      save.disabled = true;
-      queue(() => saveItem(item, data)).then(() => { toast('Guardado'); closeSheet(); }).catch(() => { toast('No se pudo guardar.'); save.disabled = false; });
-    } });
-    const del = el('button', { class: 'btn danger', text: 'Eliminar' });
-    let armed = false;
-    del.addEventListener('click', () => {
-      if (!armed) { armed = true; del.textContent = 'Toca otra vez para eliminar'; return; }
-      queue(() => S.db.doc('items/' + item.id).delete()).then(() => { toast('Producto eliminado'); closeSheet(); }).catch(() => toast('No se pudo eliminar.'));
-    });
-    panel.append(
-      el('h2', { text: item ? 'Editar producto' : 'Nuevo producto' }), dl, name, cat,
-      el('div', { class: 'two' }, unit, el('div')),
-      el('div', { class: 'two' }, min, par),
-      el('div', { class: 'two' }, men, el('div')),
-      el('p', { class: 'note', text: 'El pedido sugiere comprar hasta el stock ideal cuando el stock baja del mínimo.' }),
-      el('div', { class: 'bar' }, item ? el('button', { class: 'btn', text: 'Volver', onclick: () => show('mov') }) : el('button', { class: 'btn', text: 'Cancelar', onclick: closeSheet }), save),
-      item ? del : null
-    );
-    setTimeout(() => (item ? null : name.querySelector('input').focus()), 50);
-  }
-  show(start || (item ? 'mov' : 'edit'));
-}
-
-// ---------- vistas ----------
-function renderList() {
-  const box = $('#list'); if (!box) return;
-  box.replaceChildren();
-  const q = S.q.trim().toLowerCase();
-  const groups = new Map();
-  for (const it of sortedItems()) {
-    if (q && !((it.name || '').toLowerCase().includes(q) || (it.cat || '').toLowerCase().includes(q))) continue;
-    const c = it.cat || 'Sin categoría';
-    if (!groups.has(c)) groups.set(c, []);
-    groups.get(c).push(it);
-  }
-  if (!groups.size) { box.append(el('p', { class: 'note', text: 'Ningún producto coincide con la búsqueda.' })); return; }
-  for (const [c, list] of groups) {
-    box.append(el('section', { class: 'group' }, el('h2', { text: c }), list.map(it => {
-      const avg = avgUse(it.id);
-      const sub = (it.code ? it.code + ' · ' : '') + (avg > 0 ? 'Usa ~' + fmt(avg) + ' ' + (it.unit || '') + '/día · alcanza ~' + Math.floor((it.stock || 0) / avg) + ' d' : 'Sin consumo registrado');
-      const t = threshold(it);
-      const pill = t == null ? null : (needs(it) ? el('span', { class: 'pill pedir', text: 'Pedir' }) : el('span', { class: 'pill ok', text: 'OK' }));
-      return el('button', { class: 'row', onclick: () => openSheet(it) },
-        el('span', { class: 'name' }, el('b', { text: it.name }), el('small', { text: sub })),
-        pill,
-        el('span', { class: 'qty' }, fmt(it.stock || 0), el('small', { text: it.unit || '' })));
-    })));
-  }
-}
-
-function renderInv() {
-  const v = $('#view'); v.replaceChildren();
-  if (!S.itemsReady) { v.append(el('p', { class: 'note', text: 'Cargando productos…' })); return; }
-  if (S.items.size === 0) {
-    const seedBtn = el('button', { class: 'btn primary', text: 'Cargar productos del reporte 543', onclick: () => {
-      if (S.readOnly) { toast('Tienes acceso solo de lectura.'); return; }
-      seedBtn.disabled = true; seedBtn.textContent = 'Cargando…';
-      queue(seed).catch(() => toast('No se pudo cargar el catálogo.'));
-    } });
-    v.append(el('div', { class: 'empty' },
-      el('h2', { text: 'Aún no hay productos' }),
-      el('p', { class: 'note', text: 'Carga los 57 productos del reporte 543, con sus códigos, y ajusta unidades, mínimos y stock ideal. También puedes agregar productos uno por uno.' }),
-      seedBtn,
-      el('button', { class: 'btn', text: '+ Agregar producto', onclick: () => openSheet(null) }),
-      el('button', { class: 'btn', text: 'Importar respaldo', onclick: importBackup })));
-    return;
-  }
-  v.append(
-    el('div', { class: 'bar' },
-      el('input', { id: 'search', type: 'search', placeholder: 'Buscar producto', value: S.q, 'aria-label': 'Buscar producto', oninput: e => { S.q = e.target.value; renderList(); } }),
-      el('button', { class: 'btn primary', text: '+ Producto', onclick: () => openSheet(null) })),
-    el('div', { id: 'list', style: 'display:flex;flex-direction:column;gap:14px' }),
-    el('div', { class: 'bar' }, el('button', { class: 'btn', text: 'Exportar respaldo', onclick: exportBackup }), el('button', { class: 'btn', text: 'Importar respaldo', onclick: importBackup })),
-    el('p', { class: 'note', text: 'Los datos están solo en este celular. Exporta un respaldo de vez en cuando.' }));
-  renderList();
-}
-
-// ---------- pedido inteligente (basado en la planilla de pedidos) ----------
-const MENSUAL = {"Aros de Cebolla": 18.06, "Cheese Pillows": 6.03, "Chicken Fries x 1300 Uni": 1.4, "Papas Farm Frites": 3324.0, "Cachantun Gas": 11, "Cachantun Sin Gas": 25.33, "Jarabe 7UP 19 Lts": 5.85, "Jarabe Bilz 19 Lts": 4.2, "Jarabe Crush 19 Lts": 2.9, "Jarabe Kem 19 Lts": 4.49, "Jarabe Pap 19 Lts": 2.02, "Jarabe Pepsi 19 Lts": 18.06, "Jarabe Pepsi Zero 19 Lts": 9.12, "Jugo Watss NLight": 18.97, "Lata Crush": 4.21, "Lata Kem": 18.16, "Lata Pepsi 350 cc": 26.29, "Lata Pepsi Zero": 16.16, "Redbull Lata 250cc x24": 2.46, "Cebolla Bolsa": 65.5, "Lechuga Procesada Bolsa": 108.5, "Lechuga Variedad 500 Gr": 21, "Palta Procesada": 45.0, "Tomate": 520.0, "Chicken Patty": 9.39, "H. Steakhouse XT 7oz": 9.93, "Mega Patty": 25.39, "Nuggets": 10.05, "Pollo JR 1x256 Un": 0.84, "Rebel Patty": 12.82, "Whopper Patty": 127.9, "Tocino": 8.79, "Queso Cheddar 1x18.16": 21.24, "Pan Especiales 24 Un": 64, "Pan Hamburguesa 30 Un": 166.86, "Pan Whopper congelado sésamo": 6.71, "Pan Whopper 20 Un": 524.95, "Medialunas 40 x24U": 3.29, "Compota Manzana": 7.54, "Empanada de Queso": 30.38, "Pie Chocolate x 48 Un": 6.71, "Pie de Manzana": 0.92, "Mezcla Premium Bocado": 154.7};
-const CFG_KEY = 'bk-ped-cfg';
-let CFG = { ciclo: 7, prov: {} };
-try { Object.assign(CFG, JSON.parse(localStorage.getItem(CFG_KEY)) || {}); } catch (e) {}
-const saveCfg = () => { try { localStorage.setItem(CFG_KEY, JSON.stringify(CFG)); } catch (e) {} };
-const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
-const PROVS = ['CCU', 'Bantu', 'Girasoles', 'Ideal', 'Bodega'];
-function provOf(it) {
-  const n = it.name || '';
-  if (it.cat === 'Bebidas') return 'CCU';
-  if (/^(Cebolla Bolsa|Tomate)/i.test(n)) return 'Bantu';
-  if (/^Lechuga/i.test(n)) return 'Girasoles';
-  if (/^Pan (Especiales|Hamburguesa|Whopper 20)/i.test(n)) return 'Ideal';
-  return 'Bodega';
-}
-function lead(p) { const c = CFG.prov[p] || {}; return c.pide == null || c.llega == null ? 0 : (c.llega - c.pide + 7) % 7; }
-function dailyUse(it) { return it.mensual > 0 ? it.mensual / 30 : avgUse(it.id); }
-function autoQty(it) { const d = dailyUse(it); if (!d) return null; return Math.max(0, Math.ceil(r2(d * (lead(provOf(it)) + CFG.ciclo + 1) - (it.stock || 0)))); }
-function plan() {
-  return sortedItems().map(it => { const a = autoQty(it); return { it, a: a != null, q: a != null ? a : orderQty(it) }; })
-    .filter(r => r.a ? r.q > 0 : needs(r.it));
-}
-async function loadMensual() {
-  let n = 0;
-  for (const it of S.items.values()) {
-    const m = MENSUAL[it.name];
-    if (m > 0 && it.mensual !== m) { await queue(() => S.db.doc('items/' + it.id).update({ mensual: m, updated: Date.now() })); n++; }
-  }
-  toast(n + ' productos con consumo cargado');
-}
-function renderPed() {
-  const v = $('#view'); v.replaceChildren();
-  if (!S.itemsReady) { v.append(el('p', { class: 'note', text: 'Cargando…' })); return; }
-  const rows = plan();
-  const sel = (val, on) => { const s = el('select', {}, el('option', { value: '', text: '—' }), DIAS.map((d, i) => el('option', { value: String(i), text: d }))); s.value = val == null ? '' : String(val); s.addEventListener('change', () => on(s.value === '' ? null : +s.value)); return s; };
-  const setP = (p, k, x) => { CFG.prov[p] = { ...(CFG.prov[p] || {}), [k]: x }; saveCfg(); render(); };
-  const ciclo = el('input', { type: 'number', inputmode: 'numeric', min: '1', value: CFG.ciclo });
-  ciclo.addEventListener('change', () => { CFG.ciclo = Math.max(1, Math.round(+ciclo.value) || 7); saveCfg(); render(); });
-  const cfg = el('details', {}, el('summary', { text: 'Días de pedido y cobertura' }),
-    el('div', { class: 'field' }, el('label', { text: 'Ciclo: cada cuántos días llega un pedido' }), ciclo),
-    PROVS.map(p => { const c = CFG.prov[p] || {}; return el('div', { class: 'field' }, el('label', { text: p + ': pide → llega' }), el('div', { class: 'two' }, sel(c.pide, x => setP(p, 'pide', x)), sel(c.llega, x => setP(p, 'llega', x)))); }),
-    el('p', { class: 'note', text: 'Cantidad = consumo diario × (días hasta que llega + ciclo + 1 de margen) − stock actual, redondeado hacia arriba.' }),
-    el('button', { class: 'btn', text: 'Cargar consumo mensual del Excel', onclick: loadMensual }));
-  if (S.cfgOpen) cfg.open = true;
-  cfg.addEventListener('toggle', () => { S.cfgOpen = cfg.open; });
-  v.append(cfg);
-  if (!rows.length) {
-    v.append(el('div', { class: 'empty' }, el('h2', { text: 'Nada que pedir' }), el('p', { class: 'note', text: S.items.size ? 'Con el stock y consumo actuales no hace falta pedir.' : 'Agrega productos en Inventario.' })));
-  } else {
-    v.append(el('p', { class: 'note', text: rows.length + (rows.length === 1 ? ' producto para pedir' : ' productos para pedir') }));
-    const date = new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'long' }).format(new Date());
-    for (const p of PROVS) {
-      const list = rows.filter(r => provOf(r.it) === p); if (!list.length) continue;
-      const c = CFG.prov[p] || {};
-      const when = c.pide != null && c.llega != null ? ' · pide ' + DIAS[c.pide].toLowerCase() + ', llega ' + DIAS[c.llega].toLowerCase() : '';
-      const text = 'Pedido ' + p + ' ' + date + '\n' + list.map(r => '- ' + r.it.name + ': ' + (r.q != null ? fmt(r.q) + ' ' + (r.it.unit || '') : 'revisar cantidad')).join('\n');
-      v.append(el('section', { class: 'group' }, el('h2', { text: p + when }),
-        list.map(r => el('button', { class: 'row', onclick: () => openSheet(r.it) },
-          el('span', { class: 'name' }, el('b', { text: r.it.name }), el('small', { text: 'Hay ' + fmt(r.it.stock || 0) + ' ' + (r.it.unit || '') + (r.a ? ' · usa ~' + fmt(dailyUse(r.it)) + ' por día' : ' · mínimo ' + fmt(threshold(r.it))) })),
-          el('span', { class: 'qty' }, r.q != null ? '+' + fmt(r.q) : '?', el('small', { text: r.it.unit || '' })))),
-        el('button', { class: 'btn primary', text: 'Copiar pedido ' + p, onclick: async () => { try { await navigator.clipboard.writeText(text); toast('Pedido copiado'); } catch (e) { toast('No se pudo copiar'); } } })));
-    }
-  }
-  const untracked = [...S.items.values()].filter(i => dailyUse(i) === 0 && threshold(i) == null).length;
-  if (untracked) v.append(el('p', { class: 'note', text: untracked + ' productos no entran al pedido: cárgales consumo mensual, mínimo o stock ideal (Editar producto).' }));
-}
-
-// ---------- Planilla: copia de la planilla de pedidos en Excel ----------
-const PLA = {"titulo": "Planilla de Pedidos Bodega", "tiendas": ["Alameda Il", "Alessandri AK", "Alto Las Condes II Fc", "Apumanque Il", "Balmaceda DT", "Chamisero AK", "Concha y Toro", "Copec San Martin AK", "Coquimbo", "Costanera Center", "Curauma AK", "Curicó", "DK Macul", "Dreams Temuco", "El Faro Fc", "El Llano Il", "Esmax Vespucio", "Espacio M", "Espacio Urbano Antofagasta", "Estación Central Il", "Estado Il", "Florida Center Fc", "Galeria Imperio", "Gran Avenida AK", "Guardia Vieja", "Hernando de Aguirre Il", "Independencia DT", "Irarrazaval Fs", "Irarrazaval Poniente", "La Reina Fs", "Las Rastras", "Libertad", "Los Andes", "Los Heroes IL", "Mac Iver", "Machali DT", "Maipú 5 de Abril Il", "Mall Arauco Chillan", "Mall Arauco Fc", "Mall Arauco Quilicura", "Mall Del Centro Concepcion", "Mall Del Centro Fc", "Mall Independencia", "Mall Paseo Quilin", "Mall Paseo Quilpue", "Mall Plaza Antofagasta", "Mall Plaza Bio Bio", "Mall Plaza Calama", "Mall Plaza Egaña", "Mall Plaza El Trebol", "Mall Plaza La Serena Fc", "Mall Plaza Los Angeles", "Mall Plaza Maule Talca", "Mall Plaza Norte", "Mall Plaza Sur", "Mall Valparaiso", "Manuel Montt", "Marina Arauco Fc", "Mid Mall Maipú", "Monticello", "Padre Hurtado", "Pajaritos", "Parque Arauco Fc", "Paseo Alerce AK", "Paseo Costanera", "Paseo Valdivia", "Paseo Viña Centro", "Pedro Fontova", "Pedro Montt", "Peñalolen", "Plaza Alameda Fc", "Plaza Estacion Fc", "Plaza Los Dominicos", "Plaza Norte 2 Il", "Plaza Oeste Fc", "Plaza Vespucio Fc", "Portal Ñuñoa", "Portal Temuco", "Puerto Montt Peatonal Centro", "Quillota", "Rancagua Fc", "San Martin", "Shopping La Dehesa", "Suecia", "Terval Valdivia", "Tobalaba Fc", "Valdivia Los Rios", "Vespucio AK", "Vicuña Mackenna", "Viña Mall", "Vitacura Fs", "Walmart Oeste", "Walmart Quilicura AK"], "bod": [["7UP BOX 1X19 LT", "LT-ALIMENTOS", "CJA", "Bodega"], ["ACEITE MAESTRA LIQUIDA 2 X 10 LTS", "LT-ALIMENTOS", "CJA", "Bodega"], ["ALCOHOL GEL 800 ML X 6 UN", "LT-LIMPIEZA", "CJA", "Bodega"], ["AROS DE CEBOLLA 16 GRS X 700 UND", "LT-ALIMENTOS", "CJA", "Bodega"], ["BALDE BIO PAPA/HELADO 1LT X500U", "LT-EMBALAJE", "CJA", "Bodega"], ["BARRA BROWNIE CHOCOLATE 90GRS X20U", "LT-ALIMENTOS", "CJA", "Bodega"], ["BILZ ZERO BOX 19 LT X 1 UND", "LT-ALIMENTOS", "CJA", "Bodega"], ["Bolsa Basura Transparente 200 UN 100 X 120 mm", "LT-LIMPIEZA", "ROL", "Bodega"], ["BOLSA EMPANADAS 1X3000 Un", "LT-EMBALAJE", "CJA", "Bodega"], ["BOLSA PAPA FRITAS 1X6000 Un", "LT-EMBALAJE", "CJA", "Bodega"], ["BOLSA PAPEL DELIVERY SIN ASA X 200 UND", "LT-ALIMENTOS", "CJA", "Bodega"], ["BOLSAS 12LB X 1000U", "LT-EMBALAJE", "CJA", "Bodega"], ["BOLSAS 6LB X1000U", "LT-EMBALAJE", "CJA", "Bodega"], ["CACHANTUN C/G PET 1X12 UN", "LT-ALIMENTOS", "PAQ", "Bodega"], ["CACHANTUN S/G PET 1X12 UN", "LT-ALIMENTOS", "PAQ", "Bodega"], ["CAFE MOLIDO FILTRO CLASICO LAVAZZA 226 GRS X 20 UND", "LT-ALIMENTOS", "CJA", "Bodega"], ["CAJITA CARTULINA (MRC-245) KING JR ADDAMS FAMILY X 300 UND", "LT-EMBALAJE", "CJA", "Bodega"], ["CAJITA KING JR X 300 UND", "LT-EMBALAJE", "CJA", "Bodega"], ["CARTON CHICKEN FRIES 1X600 UN", "LT-EMBALAJE", "CJA", "Bodega"], ["CEBOLLA FRITA/CRISPY 1KG X10U", "LT-ALIMENTOS", "CJA", "Bodega"], ["CEBOLLA GIRASOLES 1X2 KG.", "LT-ALIMENTOS", "CJA", "Bodega"], ["CHEESE PILLOWS 1 KG X 6 UND", "LT-ALIMENTOS", "CJA", "Bodega"], ["CHICKEN CRISPY VEGETAL 100 GRS X 50 UND", "LT-ALIMENTOS", "CJA", "Bodega"], ["CHICKEN FRIES 14GRS X 1300 UND", "LT-ALIMENTOS", "CJA", "Bodega"], ["CHICKEN PATTY BOLSA 2,5KG x 4 UNID", "LT-ALIMENTOS", "CJA", "Bodega"], ["CHILI CHEESE BITE 1KG X4U", "LT-ALIMENTOS", "CJA", "Bodega"], ["CHUTNEY ADEREZO 1KG X6U", "LT-ALIMENTOS", "UNI", "Bodega"], ["CINTA EMBALAJE TRANSP (48MMX100MT) X 1UN", "LT-EMBALAJE", "UNI", "Bodega"], ["CLAMSHELL DRAGON BALL X250U", "LT-EMBALAJE", "CJA", "Bodega"], ["CO2 PEPSI 1X10 KG", "LT-ALIMENTOS", "UNI", "Bodega"], ["COMPOTA MANZANA 90 GR X 75 UND", "LT-ALIMENTOS", "CJA", "Bodega"], ["CONDIMENTO SAL CON PIMIENTA 2.2KG X4U", "LT-ALIMENTOS", "CJA", "Bodega"], ["CONO STANDAR 1X720 UN.", "LT-ALIMENTOS", "CJA", "Bodega"], ["CORONA CARTULINA MRC-250 DBZ X500U", "LT-EMBALAJE", "CJA", "Bodega"], ["CORONA GENERICA 1X500 Un", "LT-EMBALAJE", "CJA", "Bodega"], ["CRISPY GARLIC 283 GRS X 6 UN", "LT-ALIMENTOS", "CJA", "Bodega"], ["CROISSANT 60GRS X20U", "LT-ALIMENTOS", "CJA", "Bodega"], ["CRUSH BOX 1 X 19 LT", "LT-ALIMENTOS", "CJA", "Bodega"], ["CRUSH LATA 350 CC X 24 UNID.", "LT-ALIMENTOS", "PAQ", "Bodega"], ["CUBRE CALZADO 1X1000 UN", "LT-LIMPIEZA", "CJA", "Bodega"], ["CUCHARA MADERA CAFE/TE 110 MM X2000U", "LT-EMBALAJE", "CJA", "Bodega"], ["CUCHARA MW POSTRE X1000U", "LT-ALIMENTOS", "CJA", "Bodega"], ["DELIMER DESCALSIFICADOR 1X48 Un (COD. 1114109)", "LT-LIMPIEZA", "CJA", "Bodega"], ["EMPANADA DE QUESO CONGELADA CL (44g) - 192 u", "LT-ALIMENTOS", "CJA", "Bodega"], ["ENVASE KING SELECTION 1X250 UN", "LT-EMBALAJE", "CJA", "Bodega"], ["ENVASE PAPA GRANDE 1X1500 Un", "LT-EMBALAJE", "CJA", "Bodega"], ["ENVASE PAPA MEDIANO 1X1500 Un", "LT-EMBALAJE", "CJA", "Bodega"], ["ENVASE PAPA PEQUEÑO BK JUNIOR 1 CJ X 700 UN", "LT-EMBALAJE", "CJA", "Bodega"], ["ENVASE PIE 1X2000 Un", "LT-EMBALAJE", "CJA", "Bodega"], ["ENVOLTORIO ESPECIAL 1X2500 Un", "LT-EMBALAJE", "CJA", "Bodega"], ["ENVOLTORIO HAMBURGUESA 1X2500 Un", "LT-EMBALAJE", "CJA", "Bodega"], ["ENVOLTORIO KING SELECTION 1 X 1000 UND", "LT-EMBALAJE", "PAQ", "Bodega"], ["ENVOLTORIO VEGETAL CAJA X 1000 UND", "LT-EMBALAJE", "CJA", "Bodega"], ["ENVOLTORIO WHOPPER 1X2500", "LT-EMBALAJE", "CJA", "Bodega"], ["ESCOBA COLOR ROJO 1 X 1 UN", "LT-LIMPIEZA", "UNI", "Bodega"], ["ESPONJA ABRASIVA VERDE CAJA X 1 X 40 UNI", "LT-LIMPIEZA", "CJA", "Bodega"], ["ETIQ DELIVERY SEGURIDAD ROLLO 500 UND", "LT-EMBALAJE", "ROL", "Bodega"], ["FILTRO 12.5*17.75 1X100  Un", "LT-LIMPIEZA", "CJA", "Bodega"], ["GALLETON DE CHOCOLATE 75GRS X20U", "LT-ALIMENTOS", "CJA", "Bodega"], ["GUANTE BRAZO 1X100 Un", "LT-LIMPIEZA", "UNI", "Bodega"], ["GUANTE VINILO/NITRILO SIN POLVO  MEDIANO CAJA 1 X 100 UN", "LT-LIMPIEZA", "CJA", "Bodega"], ["GUANTE VINILO/NITRILO SIN POLVO GRANDE CAJA 1 X 100 UN", "LT-LIMPIEZA", "CJA", "Bodega"], ["HAMBURGUESA STEAKHOUSE XT 7.0 Oz X 72 UND", "LT-ALIMENTOS", "CJA", "Bodega"], ["HUEVO PATTY 60GRS X30U", "LT-ALIMENTOS", "CJA", "Bodega"], ["INDIVIDUAL CUPONERA BK 1X2000 UN", "LT-EMBALAJE", "PAQ", "Bodega"], ["JABÓN ANTIBACTERIAL CAJA 4 X 1GL (CÓD. 1114134)", "LT-LIMPIEZA", "CJA", "Bodega"], ["JABON EPIKLENZ SUAVE 5 LT (COD. 744005) X 1 UND", "LT-LIMPIEZA", "BID", "Bodega"], ["JUGO DE NARANJA LIGHT 200 CC 1X 30 UN", "LT-ALIMENTOS", "CJA", "Bodega"], ["K-5 SANITIZANTE 1X200 Un (COD. 1114107)", "LT-LIMPIEZA", "CJA", "Bodega"], ["KAY QSR LIMP DE BAÑOS (1110001/00830-036) 946 ML X 6 UND", "LT-LIMPIEZA", "CJA", "Bodega"], ["KEM BOX 1 X 19 LT", "LT-ALIMENTOS", "CJA", "Bodega"], ["KEM LATA 350 CC x 24 UNID.", "LT-ALIMENTOS", "PAQ", "Bodega"], ["KETCHUP AGROZZI 12X1,5 Kg", "LT-ALIMENTOS", "CJA", "Bodega"], ["KIT CEPILLO DE MANOS Y UÑAS", "LT-LIMPIEZA", "BOL", "Bodega"], ["LAVALOZA FM500 1GL X 2BOT (COD 7107859)", "LT-LIMPIEZA", "CJA", "Bodega"], ["LECHE ENTERA MID UHT 1 LT X 12 UND", "LT-ALIMENTOS", "CJA", "Bodega"], ["LECHUGA GIRASOLES 1X2 Kg", "LT-ALIMENTOS", "CJA", "Bodega"], ["LECHUGA VARIEDAD 500GRS X 1 BOLSA", "LT-ALIMENTOS", "BOL", "Bodega"], ["LIBRO CUADRE FONDO (23X28CM) X 1 UND", "LT-EMBALAJE", "UNI", "Bodega"], ["LIBRO DE CONTROL (23X28CMS) X 1 UND", "LT-EMBALAJE", "UNI", "Bodega"], ["LIMPIADOR DE FREIDORAS 1X6 (COD. 1111747)", "LT-LIMPIEZA", "CJA", "Bodega"], ["LIMPIADOR DE VIDRIO 1X4 (COD. 1114130)", "LT-LIMPIEZA", "CJA", "Bodega"], ["M&M'S 11.34 KG X 1 UND", "LT-ALIMENTOS", "CJA", "Bodega"], ["MALLAS DE CABELLO 1X100 Un", "LT-LIMPIEZA", "CJA", "Bodega"], ["MAYONESA GRANEL 12 UN X 1.5 KG", "LT-ALIMENTOS", "CJA", "Bodega"], ["MEDIA LUNA 40 GRS X24U", "LT-ALIMENTOS", "CJA", "Bodega"], ["MEGA PATTY 1.7OZ X 320U", "LT-ALIMENTOS", "CJA", "Bodega"], ["MEGA PATTY 2 OZ X 276 UND", "LT-ALIMENTOS", "CJA", "Bodega"], ["MEGA PATTY 2 OZ X 330 UND", "LT-ALIMENTOS", "CJA", "Bodega"], ["MEZCLA BOCADO 1X10 KG", "LT-ALIMENTOS", "CJA", "Bodega"], ["MIX 4 FRUTAS CAJA 12 KG X 1 UND", "LT-ALIMENTOS", "CJA", "Bodega"], ["MOPA AZUL 1X1 Un", "LT-LIMPIEZA", "UNI", "Bodega"], ["MOPA ROJA 1X1 Un", "LT-LIMPIEZA", "UNI", "Bodega"], ["MOSTAZA BK BULK 2.9 KG X 4 UND", "LT-ALIMENTOS", "CJA", "Bodega"], ["NUGGETS 18 grs X 556 UNI", "LT-ALIMENTOS", "CJA", "Bodega"], ["NUGGETS 8 X 118 UN", "LT-ALIMENTOS", "CJA", "Bodega"], ["PALTA CONGELADA 10KG X1U", "LT-ALIMENTOS", "CJA", "Bodega"], ["PAN BOLLO CASERITO CONGELADO 20 UND X 9 BOLSAS", "LT-ALIMENTOS", "CJA", "Bodega"], ["PAN ESPECIAL 1X24 Un", "LT-ALIMENTOS", "BDJ", "Bodega"], ["PAN HAMBURGUESA 1X30 UN", "LT-ALIMENTOS", "CJA", "Bodega"], ["PAN HAMBURGUESA PAPA CL 4 5/8 X80U", "LT-ALIMENTOS", "CJA", "Bodega"], ["PAN WHOPPER 1X20 Un", "LT-ALIMENTOS", "BDJ", "Bodega"], ["PAN WHOPPER CONGELADO SESAMO NEGRO X180U", "LT-ALIMENTOS", "CJA", "Bodega"], ["PAÑO AMARILLO 1 X 1 ROLLO (174 UN)", "LT-LIMPIEZA", "UNI", "Bodega"], ["PAÑO AZUL 1 X 1 ROLLO (174 UN)", "LT-LIMPIEZA", "UNI", "Bodega"], ["PAÑO ROJO 1 X 1 ROLLO (174 UN)", "LT-LIMPIEZA", "UNI", "Bodega"], ["PAP BOX 1X19 LT", "LT-ALIMENTOS", "CJA", "Bodega"], ["PAPAS FRITAS CON COBERTURA 2,5 KG X 5 UND", "LT-ALIMENTOS", "CJA", "Bodega"], ["PAPEL ALUSA 1X1 Un", "LT-LIMPIEZA", "CJA", "Bodega"], ["PAPEL HIGIENICO 500 MT 1X4 UN", "LT-LIMPIEZA", "PAQ", "Bodega"], ["PEPINILLO 1.7 KG X 6 UND", "LT-ALIMENTOS", "CJA", "Bodega"], ["PEPSI BOX 1X19 LT", "LT-ALIMENTOS", "CJA", "Bodega"], ["PEPSI LATA 1X24 Un", "LT-ALIMENTOS", "CJA", "Bodega"], ["PEPSI ZERO BAG IN BOX 19 LT", "LT-ALIMENTOS", "CJA", "Bodega"], ["PEPSI ZERO LATA 350 CC X 24 UNID.", "LT-ALIMENTOS", "PAQ", "Bodega"], ["PIE DE CHOCOLATE X 24 Un", "LT-ALIMENTOS", "CJA", "Bodega"], ["PIE DE MANZANA 1X120 Un", "LT-ALIMENTOS", "CJA", "Bodega"], ["POCILLO PAPEL 1OZ X5000U", "LT-EMBALAJE", "CJA", "Bodega"], ["POLLO JR 70 GRS X 142 UND", "LT-ALIMENTOS", "CJA", "Bodega"], ["PORTAVASOS KRAFT 1 X 225 UN", "LT-EMBALAJE", "CJA", "Bodega"], ["POTE BIO PARA SNACK C/LOGO 500CC X500U", "LT-EMBALAJE", "CJA", "Bodega"], ["QUESO CHEDDAR 1 X 18,40 KGS", "LT-ALIMENTOS", "CJA", "Bodega"], ["QUESO FONDUE PROVOLONE & AZUL 1KG X 8UN", "LT-ALIMENTOS", "CJA", "Bodega"], ["QUESO PARMESANO ESCAMA 500GRSX10U", "LT-ALIMENTOS", "CJA", "Bodega"], ["REBEL WHOPPER 90 GR X 72 UND", "LT-ALIMENTOS", "CJA", "Bodega"], ["RED BULL LATA 250 CC X 24 UND", "LT-ALIMENTOS", "CJA", "Bodega"], ["RED BULL SUGAR FREE LATA 250 CC X 24 UND", "LT-ALIMENTOS", "CJA", "Bodega"], ["RED BULL YELLOW LATA 250 CC X 24 UND", "LT-ALIMENTOS", "CJA", "Bodega"], ["REVOLVEDOR MADERA 14 CMS X 1000 UND", "LT-EMBALAJE", "BOL", "Bodega"], ["ROLLO BOLSA PREPICADA 40 X 60 (APROX 10 KG)", "LT-LIMPIEZA", "ROL", "Bodega"], ["ROLLO MAQUINA +80-80 1x60 UN", "LT-EMBALAJE", "CJA", "Bodega"], ["SAL INDIVIDUAL 1X2000 Un", "LT-ALIMENTOS", "CJA", "Bodega"], ["SAL MESA 1 X 10 KGS", "LT-ALIMENTOS", "PAQ", "Bodega"], ["SALSA BBQ 2.5 KG X 4 UND", "LT-ALIMENTOS", "CJA", "Bodega"], ["SALSA CHEDDAR BOLSA  1 KG X 8 UN", "LT-ALIMENTOS", "CJA", "Bodega"], ["SALSA DULCE DE LECHE 1KG X 6 BOLSAS", "LT-ALIMENTOS", "CJA", "Bodega"], ["SALSA STACKER 2.5 KG X 4 UND", "LT-ALIMENTOS", "CJA", "Bodega"], ["SALSA TERIYAKI POUCH 1KG X6UN", "LT-ALIMENTOS", "CJA", "Bodega"], ["SERVILLETA INTERF. 1 X 9000 UNI", "LT-EMBALAJE", "CJA", "Bodega"], ["SINK SANITIZANTE 1X200 Un (COD. 1114108)", "LT-LIMPIEZA", "CJA", "Bodega"], ["SOBRES DE DEPOSITO 11.5X22.5 X500U", "LT-EMBALAJE", "CJA", "Bodega"], ["SYRUP DE CHOCOLATE 2,5 KG X 4 BOLSAS", "LT-ALIMENTOS", "CJA", "Bodega"], ["TAPA 12 OZ CON BOQUILLA 1 X 2000 UN", "LT-EMBALAJE", "CJA", "Bodega"], ["TAPA CON BOQUILLA 16/21OZ X2000U", "LT-EMBALAJE", "CJA", "Bodega"], ["TE NEGRO EARL GREY 50 BOLSAS X 6 UND", "LT-ALIMENTOS", "CJA", "Bodega"], ["TE VERDE X 500 UND", "LT-ALIMENTOS", "CJA", "Bodega"], ["TEST DE CLORO 1 X 1 (COD. KV0965)", "LT-LIMPIEZA", "TUB", "Bodega"], ["TITAN DESENGRASANTE 1X15.2 Lt (COD. 1114105)", "LT-LIMPIEZA", "BLD", "Bodega"], ["TOALLA ROLLO 250 MT 1X2 UN", "LT-LIMPIEZA", "PAQ", "Bodega"], ["TOCINO 1X1800 Un", "LT-ALIMENTOS", "CJA", "Bodega"], ["TOCINO X 2400 UND", "LT-ALIMENTOS", "CJA", "Bodega"], ["TOMATE  1X16 KILOS", "LT-ALIMENTOS", "CJA", "Bodega"], ["VASO 12 OZ 1X2000 Un", "LT-EMBALAJE", "CJA", "Bodega"], ["VASO BIO 16OZ X1000U", "LT-EMBALAJE", "CJA", "Bodega"], ["VASO BIO 21OZ X1000U", "LT-EMBALAJE", "CJA", "Bodega"], ["VASO BIO CALIENTE 14OZ X1000U", "LT-EMBALAJE", "CJA", "Bodega"], ["VASO BIO CALIENTE 9OZ X1000U", "LT-EMBALAJE", "CJA", "Bodega"], ["VASO BIO KING MIX X1000U", "LT-EMBALAJE", "CJA", "Bodega"], ["VASO BIO SUNDAE X2400U", "LT-EMBALAJE", "CJA", "Bodega"], ["VEGI WASH 1X100 Un (COD. 1054)", "LT-LIMPIEZA", "CJA", "Bodega"], ["WHOPPER PATTY 1X144 UN", "LT-ALIMENTOS", "CJA", "Bodega"], ["WHOPPER PATTY 4 OZ X 152 UND", "LT-ALIMENTOS", "CJA", "Bodega"], ["WHOPPER PATTY TF 4 Oz X 152 UND", "LT-ALIMENTOS", "CJA", "Bodega"]], "cons": {"PAN WHOPPER 1X20 Un": 524.95, "PAPAS FRITAS CON COBERTURA 2,5 KG X 5 UND": 265.92, "PAN HAMBURGUESA 1X30 UN": 166.86, "WHOPPER PATTY TF 4 Oz X 152 UND": 117.9, "LECHUGA GIRASOLES 1X2 Kg": 108.5, "CEBOLLA ARO 1X2 KG.": 65.5, "PAN ESPECIAL 1X24 Un": 64, "TOMATE  1X16 KILOS": 32.5, "EMPANADA DE QUESO CONGELADA CL (44g) - 192 u": 30.38, "PEPSI LATA 1X24 Un": 26.29, "MEGA PATTY 1.7OZ X 320U": 25.39, "CACHANTUN S/G PET 1X12 UN": 25.33, "ACEITE MAESTRA LIQUIDA 2 X 10 LTS": 23, "QUESO CHEDDAR 1 X 18,40 KGS": 21.24, "LECHUGA VARIEDAD 500GRS X 1 BOLSA": 21, "KETCHUP AGROZZI 12X1,5 Kg": 20, "JUGO DE NARANJA LIGHT 200 CC 1X 30 UN": 18.97, "KEM LATA 350 CC x 24 UNID.": 18.16, "PEPSI BOX 1X19 LT": 18.06, "AROS DE CEBOLLA 16 GRS X 700 UND": 18.06, "PEPSI ZERO LATA 350 CC X 24 UNID.": 16.16, "CINTA EMBALAJE TRANSP (48MMX100MT) X 1UN": 16, "PEPINILLO 1.7 KG X 6 UND": 15.8, "MEZCLA BOCADO 1X10 KG": 15.47, "TOALLA ROLLO 250 MT 1X2 UN": 15, "BOLSA PAPEL DELIVERY SIN ASA X 200 UND": 13, "REBEL WHOPPER 90 GR X 72 UND": 12.82, "ETIQ DELIVERY SEGURIDAD ROLLO 500 UND": 12, "MAYONESA GRANEL 12 UN X 1.5 KG": 11.5, "CACHANTUN C/G PET 1X12 UN": 11, "VASO BIO 16OZ X1000U": 10.1, "NUGGETS 8 X 118 UN": 10.05, "WHOPPER PATTY TF 4 Oz X 144 UND": 10, "HAMBURGUESA STEAKHOUSE XT 7.0 Oz X 72 UND": 9.93, "SERVILLETA INTERF. 1 X 9000 UNI": 9.57, "CHICKEN PATTY BOLSA 2,5KG x 4 UNID": 9.39, "PEPSI ZERO BAG IN BOX 19 LT": 9.12, "CO2 PEPSI 1X10 KG": 9, "ENVOLTORIO WHOPPER 1X2500": 8.9, "PAN HAMBURGUESA PAPA CL 4 5/8 X80U": 8.82, "TOCINO X 2400 UND": 8.79, "COMPOTA MANZANA 90 GR X 75 UND": 7.54, "GUANTE VINILO/NITRILO SIN POLVO GRANDE CAJA 1 X 100 UN": 7, "PIE DE CHOCOLATE X 24 Un": 6.71, "PAN WHOPPER CONGELADO SESAMO NEGRO X180U": 6.71, "CHEESE PILLOWS 1 KG X 6 UND": 6.03, "ENVASE PAPA GRANDE 1X1500 Un": 6, "BOLSAS 6LB X1000U": 6, "7UP BOX 1X19 LT": 5.85, "BOLSAS 4LB X1000U": 5.5, "SALSA STACKER 2.5 KG X 4 UND": 5.5, "GUANTE VINILO/NITRILO SIN POLVO  MEDIANO CAJA 1 X 100 UN": 5, "CHICKEN CRISPY VEGETAL 100 GRS X 50 UND": 4.7, "ENVASE PAPA MEDIANO 1X1500 Un": 4.5, "PALTA CONGELADA 10KG X1U": 4.5, "KEM BOX 1 X 19 LT": 4.49, "CRUSH LATA 350 CC X 24 UNID.": 4.21, "BILZ ZERO BOX 19 LT X 1 UND": 4.2, "CHILI CHEESE BITE 1KG X4U": 4.18, "VASO BIO 21OZ X1000U": 4.1, "PAÑO ROJO 1 X 1 ROLLO (174 UN)": 4, "NUGGETS 18 grs X 556 UNI": 4, "LAVALOZA FM500 1GL X 2BOT (COD 7107859)": 4, "POCILLO PAPEL 1OZ X5000U": 3.5, "CAJITA KING JR X 300 UND": 3.3, "MEDIA LUNA 40 GRS X24U": 3.29, "SALSA BBQ 2.5 KG X 4 UND": 3.25, "ENVASE PAPA PEQUEÑO BK JUNIOR 1 CJ X 700 UN": 3, "BOLSAS 12LB X 1000U": 3, "CRUSH BOX 1 X 19 LT": 2.9, "CUBRE CALZADO 1X1000 UN": 2.7, "BALDE BIO PAPA/HELADO 1LT X500U": 2.6, "CONO STANDAR 1X720 UN.": 2.55, "GALLETON DE CHOCOLATE 75GRS X20U": 2.55, "RED BULL LATA 250 CC X 24 UND": 2.46, "ENVOLTORIO HAMBURGUESA 1X2500 Un": 2.4, "ALCOHOL GEL 800 ML X 6 UN": 2.33, "PAP BOX 1X19 LT": 2.02, "TITAN DESENGRASANTE 1X15.2 Lt (COD. 1114105)": 2, "MALLAS DE CABELLO 1X100 Un": 2, "ESPONJA ABRASIVA VERDE CAJA X 1 X 40 UNI": 2, "PAÑO AMARILLO 1 X 1 ROLLO (174 UN)": 2, "CAJITA CARTULINA (MRC-245) KING JR ADDAMS FAMILY X 300 UND": 2, "VASO BIO 12OZ X2000U": 2, "TAPA CON BOQUILLA 16/21OZ X2000U": 2, "PAN BOLLO CASERITO CONGELADO 20 UND X 9 BOLSAS": 2, "SALSA TERIYAKI POUCH 1KG X6UN": 2, "TAPA/VASO BIO CALIENTE 9OZX 2000U": 1.95, "BARRA BROWNIE CHOCOLATE 90GRS X20U": 1.4, "CHICKEN FRIES 14GRS X 1300 UND": 1.4, "ESCOBA COLOR ROJO 1 X 1 UN": 1, "PALA BASURA BASCULANTE": 1, "PORTAVASOS KRAFT 1 X 225 UN": 1, "ENVOLTORIO VEGETAL CAJA X 1000 UND": 1, "M&M'S 11.34 KG X 1 UND": 1, "CORONA CARTULINA MRC-250 DBZ X500U": 1, "CEBOLLA FRITA/CRISPY 1KG X10U": 1, "BOLSA PAPA FRITAS 1X6000 Un": 1, "BOLSA 4 LB 1X2000 Un": 1, "PAPEL ALUSA 1X1 Un": 1, "MOPA ROJA 1X1 Un": 1, "CORONA GENERICA 1X500 Un": 1, "SALSA CHEDDAR BOLSA  1 KG X 8 UN": 1, "SALSA DULCE DE LECHE 1KG X 6 BOLSAS": 1, "CAJA DELIVERY BK 2.0 X 150 UND": 0.95, "PIE DE MANZANA 1X120 Un": 0.92, "ROLLO MAQUINA +80-80 1x60 UN": 0.9, "SAL MESA 1 X 10 KGS": 0.9, "TAPA/VASO BIO CALIENTE 12OZ X2000U": 0.9, "POLLO JR 70 GRS X 142 UND": 0.84, "ENVOLTORIO KING SELECTION 1 X 1000 UND": 0.8, "QUESO PARMESANO ESCAMA 500GRSX10U": 0.8, "CRISPY GARLIC 283 GRS X 6 UN": 0.77, "PAPEL HIGIENICO 500 MT 1X4 UN": 0.75, "Bolsa Basura Transparente 200 UN 100 X 120 mm": 0.6, "VEGI WASH 1X100 Un (COD. 1054)": 0.6, "SAL INDIVIDUAL 1X2000 Un": 0.5, "BOLSA EMPANADAS 1X3000 Un": 0.5, "K-5 SANITIZANTE 1X200 Un (COD. 1114107)": 0.5, "VASO KING MIX 1 X 1000 UN": 0.5, "JABÓN ANTIBACTERIAL CAJA 4 X 1GL (CÓD. 1114134)": 0.5, "MIX 4 FRUTAS CAJA 12 KG X 1 UND": 0.5, "LECHE ENTERA MID UHT 1 LT X 12 UND": 0.5, "CUCHARA MADERA CAFE/TE 110 MM X2000U": 0.5, "CLAMSHELL DRAGON BALL X250U": 0.5, "FILTRO 12.5*17.75 1X100  Un": 0.5, "CARTON CHICKEN FRIES 1X600 UN": 0.5, "SYRUP DE CHOCOLATE 2,5 KG X 4 BOLSAS": 0.5, "ENVOLTORIO ESPECIAL 1X2500 Un": 0.4, "CAFE MOLIDO FILTRO CLASICO LAVAZZA 226 GRS X 20 UND": 0.35, "CHUTNEY ADEREZO 1KG X6U": 0.34, "QUESO FONDUE PROVOLONE & AZUL 1KG X 8UN": 0.3, "CONDIMENTO SAL CON PIMIENTA 2.2KG X4U": 0.3, "MOSTAZA BK BULK 2.9 KG X 4 UND": 0.3, "DELIMER DESCALSIFICADOR 1X48 Un (COD. 1114109)": 0.2, "BIO-SHIELD DRAIN MAINTENANCE": 0.2, "SINK SANITIZANTE 1X200 Un (COD. 1114108)": 0.2, "ENVASE PIE 1X2000 Un": 0.2, "TE NEGRO ENGLISH BREAKFAST 50 BOLSAS X 6 UND": 0.17, "VASO SUNDAE 1X2400 UN": 0.13, "ROLLO BOLSA PREPICADA 40 X 60 (APROX 10 KG)": 0.1}, "sheets": {"Ideal": {"t": "Planilla de Pedidos Ideal", "u": "Bolsas", "rows": [["PAN ESPECIAL 1X24 Un", 24.0], ["PAN HAMBURGUESA 1X30 UN", 30.0], ["PAN WHOPPER 1X20 Un", 20.0]]}, "CCU": {"t": "Planilla de Pedidos CCU", "u": "Cajas", "rows": [["7UP BOX 1X19 LT", 19.0], ["BILZ ZERO BOX 19 LT X 1 UND", 19.0], ["CACHANTUN C/G PET 1X12 UN", 12.0], ["CACHANTUN S/G PET 1X12 UN", 12.0], ["CRUSH BOX 1 X 19 LT", 19.0], ["CRUSH LATA 350 CC X 24 UNID.", 24.0], ["KEM BOX 1 X 19 LT", 19.0], ["KEM LATA 350 CC x 24 UNID.", 24.0], ["PAP BOX 1X19 LT", 19.0], ["PEPSI BOX 1X19 LT", 19.0], ["PEPSI LATA 1X24 Un", 24.0], ["PEPSI ZERO BAG IN BOX 19 LT", 19.0], ["PEPSI ZERO LATA 350 CC X 24 UNID.", 24.0], ["RED BULL LATA 250 CC X 24 UND", 24.0], ["RED BULL SUGAR FREE LATA 250 CC X 24 UND", 24.0], ["RED BULL YELLOW LATA 250 CC X 24 UND", 24.0]]}, "Bantu": {"t": "Planilla de Pedidos Bantu", "u": "Bolsas", "rows": [["CEBOLLA ARO 1X2 KG.", 2.0], ["TOMATE  1X16 KILOS", 16.0]]}, "Girasoles": {"t": "Planilla de Pedidos Girasoles", "u": "Bolsas", "rows": [["LECHUGA GIRASOLES 1X2 Kg", 2.0], ["LECHUGA VARIEDAD 500GRS X 1 BOLSA", 0.5]]}}};
-const PKEY = 'bk-pla-v1';
-let PS = { tienda: 'Plaza Vespucio Fc', dias: 7, cons: null, sheet: 'Bodega', q: '', blocks: {} };
-try { Object.assign(PS, JSON.parse(localStorage.getItem(PKEY)) || {}); } catch (e) {}
-const savePS = () => { try { localStorage.setItem(PKEY, JSON.stringify(PS)); } catch (e) { toast('No se pudo guardar en el celular.'); } };
-const consOf = n => (PS.cons || PLA.cons)[n];
-const num = x => parseFloat(String(x).replace(',', '.')) || 0;
-const f2 = n => Number(n).toLocaleString('es-CL', { maximumFractionDigits: 2 });
-const fld = (l, node) => el('div', { class: 'field' }, el('label', { text: l }), node);
-const mkSel = (opts, val, on) => { const s = el('select', {}, el('option', { value: '', text: 'Seleccionar' }), opts.map(o => el('option', { value: o, text: o }))); s.value = val || ''; s.addEventListener('change', () => on(s.value)); return s; };
-const copyBtn = (label, get) => el('button', { class: 'btn primary', text: label, onclick: async () => { try { await navigator.clipboard.writeText(get()); toast('Pedido copiado'); } catch (e) { toast('No se pudo copiar'); } } });
-const fechaHoy = () => new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'long' }).format(new Date());
-
-// ---------- integración con Excel (importar / exportar) ----------
-function excelOk() { if (typeof XLSX === 'undefined') { toast('El lector de Excel no cargó. Recarga la app con internet una vez.'); return false; } return true; }
-function importExcel() {
-  if (!excelOk()) return;
-  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.xlsx,.xls,.xlsm,.csv';
-  inp.addEventListener('change', async () => {
-    const f = inp.files && inp.files[0]; if (!f) return;
-    try {
-      const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
-      const name = wb.SheetNames.find(n => /consumo/i.test(n)) || wb.SheetNames[0];
-      const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, defval: '' });
-      let hi = rows.findIndex(r => r.some(c => /cantidad/i.test(String(c))) && r.some(c => /descrip/i.test(String(c))));
-      let di = 0, ci = 2;
-      if (hi >= 0) { di = rows[hi].findIndex(c => /descrip/i.test(String(c))); ci = rows[hi].findIndex(c => /cantidad/i.test(String(c))); }
-      const c = {}; let n = 0;
-      for (const r of rows.slice(hi + 1)) {
-        const d = String(r[di] || '').trim(); const q = typeof r[ci] === 'number' ? r[ci] : parseFloat(String(r[ci]).replace(',', '.'));
-        if (d && isFinite(q)) { c[d] = Math.abs(q); n++; }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculador de Pedidos BK - Reporte 543</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Fraunces -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,800;9..144,900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- PDF.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            bk: {
+              cream: '#F5EBDC',
+              creamDark: '#EAD9C1',
+              brown: '#502314',
+              brownLight: '#6F3522',
+              red: '#D62300',
+              orange: '#FF8732',
+              yellow: '#FAAD14',
+              green: '#198754',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Fraunces', 'serif'],
+          }
+        }
       }
-      if (!n) { toast('No encontré productos con cantidad en «' + name + '».'); return; }
-      PS.cons = c; savePS(); toast(n + ' productos cargados desde «' + name + '»'); render();
-    } catch (e) { toast('No pude leer ese archivo de Excel.'); }
-  });
-  inp.click();
-}
-function exportExcel() {
-  if (!excelOk()) return;
-  const wb = XLSX.utils.book_new();
-  const add = (n, aoa, w) => { const s = XLSX.utils.aoa_to_sheet(aoa); s['!cols'] = w.map(x => ({ wch: x })); XLSX.utils.book_append_sheet(wb, s, n); };
-  add('Bodega', [['Tienda', PS.tienda, '', '', '', '', 'Días', PS.dias], [], ['Producto', 'Categoría', 'UDM', 'Proveedor', 'Consumo mensual', 'Consumo diario', 'Días', 'A pedir']]
-    .concat(PLA.bod.map(([n, c, u, p]) => { const m = consOf(n); const d = m == null ? '' : m / 30; return [n, c, u, p, m == null ? '' : m, d === '' ? '' : Math.round(d * 1000) / 1000, PS.dias, d === '' ? '' : Math.round((d * PS.dias + d) * 100) / 100]; })), [48, 14, 7, 11, 16, 14, 7, 10]);
-  for (const [name, sh] of Object.entries(PLA.sheets)) {
-    const bl = PS.blocks[name] || [{}, {}, {}]; const aoa = [[sh.t, 'Tienda', PS.tienda]];
-    bl.forEach((b, i) => {
-      aoa.push([], ['Pedido ' + (i + 1), 'Pide', b.pide || '', 'Llega', b.llega || '']);
-      aoa.push(['Producto', 'Inv inicial', 'Recepción 1', 'Recepción 2', 'Uso', 'Pedido', 'N° ' + sh.u]);
-      sh.rows.forEach(([n, dv]) => { const x = (b.v || {})[n] || {}; const p = (num(x.i) + num(x.u)) - (num(x.a) + num(x.b)); aoa.push([n, x.i === undefined || x.i === '' ? '' : num(x.i), x.a === undefined || x.a === '' ? '' : num(x.a), x.b === undefined || x.b === '' ? '' : num(x.b), x.u === undefined || x.u === '' ? '' : num(x.u), p, Math.round(p / dv * 100) / 100]); });
-    });
-    add(name, aoa, [48, 12, 12, 12, 10, 10, 12]);
-  }
-  const inv = sortedItems();
-  add('Inventario', [['Producto', 'Categoría', 'Unidad', 'Stock', 'Mínimo', 'Stock ideal', 'Consumo mensual']].concat(inv.map(i => [i.name, i.cat || '', i.unit || '', i.stock || 0, i.min || 0, i.par || 0, i.mensual || 0])), [40, 18, 8, 9, 9, 11, 15]);
-  XLSX.writeFile(wb, 'pedidos-bk-' + today() + '.xlsx');
-  toast('Excel exportado');
-}
-
-
-// ---------- autollenado de la planilla desde el inventario diario ----------
-const MAPA = {"7UP BOX 1X19 LT": "Jarabe 7UP 19 Lts", "BILZ ZERO BOX 19 LT X 1 UND": "Jarabe Bilz 19 Lts", "CRUSH BOX 1 X 19 LT": "Jarabe Crush 19 Lts", "KEM BOX 1 X 19 LT": "Jarabe Kem 19 Lts", "PAP BOX 1X19 LT": "Jarabe Pap 19 Lts", "PEPSI BOX 1X19 LT": "Jarabe Pepsi 19 Lts", "PEPSI ZERO BAG IN BOX 19 LT": "Jarabe Pepsi Zero 19 Lts", "CRUSH LATA 350 CC X 24 UNID.": "Lata Crush", "KEM LATA 350 CC x 24 UNID.": "Lata Kem", "PEPSI LATA 1X24 Un": "Lata Pepsi 350 cc", "PEPSI ZERO LATA 350 CC X 24 UNID.": "Lata Pepsi Zero", "RED BULL LATA 250 CC X 24 UND": "Redbull Lata 250cc x24", "RED BULL SUGAR FREE LATA 250 CC X 24 UND": "Redbull Sugar Free Lata", "RED BULL YELLOW LATA 250 CC X 24 UND": "Redbull Yellow Lata 250cc", "CACHANTUN C/G PET 1X12 UN": "Cachantun Gas", "CACHANTUN S/G PET 1X12 UN": "Cachantun Sin Gas", "CEBOLLA ARO 1X2 KG.": "Cebolla Bolsa", "TOMATE  1X16 KILOS": "Tomate", "LECHUGA GIRASOLES 1X2 Kg": "Lechuga Procesada Bolsa", "LECHUGA VARIEDAD 500GRS X 1 BOLSA": "Lechuga Variedad 500 Gr", "PAN ESPECIAL 1X24 Un": "Pan Especiales 24 Un", "PAN HAMBURGUESA 1X30 UN": "Pan Hamburguesa 30 Un", "PAN WHOPPER 1X20 Un": "Pan Whopper 20 Un"};
-function autoFill(name, b) {
-  const sh = PLA.sheets[name];
-  if (!b.desde || !b.hasta) { toast('Elige la fecha desde y hasta de este pedido.'); return; }
-  if (b.desde > b.hasta) { toast('La fecha «desde» no puede ser después de «hasta».'); return; }
-  const porNombre = new Map([...S.items.values()].map(i => [i.name, i]));
-  const dias = [...S.usage.values()].filter(d => d.day >= b.desde && d.day <= b.hasta);
-  b.v = b.v || {}; let n = 0, falt = 0;
-  for (const [pn] of sh.rows) {
-    const it = porNombre.get(MAPA[pn]);
-    if (!it) { falt++; continue; }
-    let uso = 0, rec = 0;
-    for (const d of dias) {
-      uso += ((d.used || {})[it.id] || 0) + ((d.waste || {})[it.id] || 0);
-      rec += (d.received || {})[it.id] || 0;
+    };
+  </script>
+  <style>
+    body {
+      background-color: #F5EBDC;
+      color: #502314;
+      font-family: 'Inter', sans-serif;
     }
-    const x = b.v[pn] || (b.v[pn] = {});
-    x.i = String(r2((it.stock || 0) - rec + uso));
-    x.a = rec ? String(r2(rec)) : ''; x.b = ''; x.u = String(r2(uso));
-    n++;
-  }
-  savePS(); render();
-  toast(n + ' productos rellenados' + (falt ? ' · ' + falt + ' sin pareja' : ''));
-}
-
-function renderPla() {
-  const v = $('#view'); v.replaceChildren();
-  v.append(el('div', { class: 'chips' }, ['Bodega', ...Object.keys(PLA.sheets)].map(s => el('button', { class: 'btn' + (PS.sheet === s ? ' primary' : ''), text: s, onclick: () => { PS.sheet = s; savePS(); render(); } }))));
-  v.append(fld('Tienda', mkSel(PLA.tiendas, PS.tienda, x => { PS.tienda = x; savePS(); })));
-  v.append(el('div', { class: 'two' }, el('button', { class: 'btn', text: 'Importar Excel', onclick: importExcel }), el('button', { class: 'btn primary', text: 'Exportar a Excel', onclick: exportExcel })));
-  PS.sheet === 'Bodega' ? plaBodega(v) : plaProv(v, PS.sheet);
-}
-function plaBodega(v) {
-  const dias = el('input', { type: 'number', inputmode: 'decimal', min: '0', value: PS.dias });
-  const q = el('input', { type: 'search', placeholder: 'Buscar producto', value: PS.q || '' });
-  const paste = el('textarea', { rows: '5', placeholder: 'Pega aquí las 3 columnas (DESCRIPCION, ORIGEN, CANTIDAD) de la hoja Consumo del Excel' });
-  const imp = el('button', { class: 'btn', text: 'Cargar consumo pegado', onclick: () => {
-    const c = {}; let n = 0;
-    for (const l of paste.value.split(/\r?\n/)) { const p = l.split('\t'); const last = p[p.length - 1] || ''; if (p.length >= 3 && p[0].trim() && /\d/.test(last)) { c[p[0].trim()] = Math.abs(num(last)); n++; } }
-    if (!n) { toast('No encontré filas. Copia las 3 columnas desde Excel.'); return; }
-    PS.cons = c; savePS(); toast(n + ' productos cargados'); render();
-  } });
-  const list = el('div', { class: 'group' });
-  const rowsNow = () => PLA.bod.map(([n, c, u, p]) => { const m = consOf(n); const d = m == null ? null : m / 30; return { n, c, u, p, m, d, a: d == null ? null : d * PS.dias + d }; })
-    .filter(r => !PS.q || r.n.toLowerCase().includes(PS.q.toLowerCase()));
-  const draw = () => {
-    list.replaceChildren(...rowsNow().map(r => el('button', { class: 'row' },
-      el('span', { class: 'name' }, el('b', { text: r.n }), el('small', { text: r.u + ' · ' + r.c + ' · ' + r.p + (r.m == null ? ' · sin consumo' : ' · mensual ' + f2(r.m) + ' · diario ' + f2(r.d)) })),
-      el('span', { class: 'qty' }, r.a == null ? '—' : f2(r.a), el('small', { text: 'a pedir' })))));
-  };
-  dias.addEventListener('input', () => { PS.dias = num(dias.value); savePS(); draw(); });
-  q.addEventListener('input', () => { PS.q = q.value; draw(); });
-  v.append(el('h2', { text: PLA.titulo }), fld('Días de abastecimiento', dias),
-    el('p', { class: 'note', text: 'A pedir = consumo diario × días + consumo diario. Consumo diario = consumo mensual ÷ 30.' }),
-    q, copyBtn('Copiar pedido Bodega', () => 'Pedido Bodega · ' + PS.tienda + ' · ' + fechaHoy() + '\n' + rowsNow().filter(r => r.a > 0).map(r => '- ' + r.n + ': ' + f2(r.a) + ' ' + r.u).join('\n')),
-    list, el('details', {}, el('summary', { text: 'Actualizar consumo del mes' }), paste, imp));
-  draw();
-}
-function plaProv(v, name) {
-  const sh = PLA.sheets[name], bl = PS.blocks[name] || (PS.blocks[name] = [{}, {}, {}]);
-  v.append(el('h2', { text: sh.t }));
-  bl.forEach((b, bi) => {
-    b.v = b.v || {};
-    const pick = (k, l) => fld(l, mkSel(DIAS.map(d => d.replace('é', 'e')), b[k], x => { b[k] = x; savePS(); render(); }));
-    const pedido = n => { const x = b.v[n] || {}; return (num(x.i) + num(x.u)) - (num(x.a) + num(x.b)); };
-    const g = el('section', { class: 'group' }, el('h2', { text: 'Pedido ' + (bi + 1) }),
-      el('div', { class: 'two' }, pick('pide', 'Pide'), pick('llega', 'Llega')),
-      el('div', { class: 'two' }, pick('d0', 'Día inv. inicial'), pick('d1', 'Día recepción 1')), el('div', { class: 'two' }, pick('d2', 'Día recepción 2'), el('div')),
-      el('div', { class: 'two' }, fld('Desde (fecha)', (() => { const i = el('input', { type: 'date', value: b.desde || '' }); i.addEventListener('change', () => { b.desde = i.value; savePS(); }); return i; })()),
-        fld('Hasta (fecha)', (() => { const i = el('input', { type: 'date', value: b.hasta || '' }); i.addEventListener('change', () => { b.hasta = i.value; savePS(); }); return i; })())),
-      el('button', { class: 'btn', text: 'Rellenar desde el inventario', onclick: () => autoFill(name, b) }));
-    sh.rows.forEach(([n, dv]) => {
-      const x = b.v[n] || (b.v[n] = {}); const o1 = el('b'), o2 = el('b');
-      const upd = () => { const p = pedido(n); o1.textContent = f2(p); o2.textContent = f2(p / dv); };
-      const inp = (k, l) => { const i = el('input', { type: 'number', inputmode: 'decimal', step: 'any', value: x[k] == null ? '' : x[k] }); i.addEventListener('input', () => { x[k] = i.value; savePS(); upd(); }); return fld(l, i); };
-      upd();
-      g.append(el('div', { class: 'plaitem' }, el('b', { text: n }),
-        el('div', { class: 'two' }, inp('i', 'Inv. inicial' + (b.d0 ? ' (' + b.d0 + ')' : '')), inp('a', 'Recepción' + (b.d1 ? ' (' + b.d1 + ')' : ''))),
-        el('div', { class: 'two' }, inp('b', 'Recepción' + (b.d2 ? ' (' + b.d2 + ')' : '')), inp('u', 'Uso (Pos usado)')),
-        el('p', { class: 'note' }, 'Pedido ', o1, ' · N° ' + sh.u + ' ', o2)));
-    });
-    g.append(copyBtn('Copiar pedido ' + (bi + 1), () => 'Pedido ' + name + ' · ' + PS.tienda + ' · pide ' + (b.pide || '?') + ', llega ' + (b.llega || '?') + '\n' + sh.rows.filter(([n, dv]) => pedido(n) / dv > 0).map(([n, dv]) => '- ' + n + ': ' + f2(pedido(n) / dv) + ' ' + sh.u.toLowerCase()).join('\n')));
-    v.append(g);
-  });
-}
-
-function renderCon() {
-  const v = $('#view'); v.replaceChildren();
-  const seg = el('div', { class: 'seg' },
-    el('button', { class: 'tab', 'aria-selected': S.mode === 'day', text: 'Diario', onclick: () => { S.mode = 'day'; renderCon(); } }),
-    el('button', { class: 'tab', 'aria-selected': S.mode === 'month', text: 'Mensual', onclick: () => { S.mode = 'month'; renderCon(); } }));
-  v.append(seg);
-  if (!S.usageReady) { v.append(el('p', { class: 'note', text: 'Cargando consumo…' })); return; }
-  const days = [...S.usage.values()].sort((a, b) => b.day.localeCompare(a.day));
-  if (!days.length) { v.append(el('div', { class: 'empty' }, el('h2', { text: 'Sin consumo todavía' }), el('p', { class: 'note', text: 'Cuando anotes «Usé» o «Recibí» en un producto, el día aparece aquí.' }))); return; }
-  const lineFor = (id, q) => el('div', { class: 'line' }, el('span', { text: itemName(id) }), el('span', { text: fmt(q) + ' ' + itemUnit(id) }));
-  if (S.mode === 'day') {
-    for (const d of days.slice(0, 31)) {
-      const used = Object.entries(d.used || {}).sort((a, b) => b[1] - a[1]);
-      const rec = Object.entries(d.received || {}).sort((a, b) => b[1] - a[1]);
-      const wst = Object.entries(d.waste || {}).sort((a, b) => b[1] - a[1]);
-      const cnt = Object.entries(d.counted || {});
-      v.append(el('div', { class: 'card' }, el('h3', { text: fmtDay(d.day) }),
-        used.length ? [el('span', { class: 'note', text: 'Usado' }), used.map(([id, q]) => lineFor(id, q))] : el('span', { class: 'note', text: 'Sin consumo anotado' }),
-        rec.length ? [el('span', { class: 'note', text: 'Recibido' }), rec.map(([id, q]) => lineFor(id, q))] : null,
-        wst.length ? [el('span', { class: 'note', text: 'Merma' }), wst.map(([id, q]) => lineFor(id, q))] : null,
-        cnt.length ? [el('span', { class: 'note', text: 'Conteo real (diferencia)' }), cnt.map(([id, c]) => el('div', { class: 'line' }, el('span', { text: itemName(id) }), el('span', { text: fmt(c.real) + ' ' + itemUnit(id) + (c.diff ? ' (' + (c.diff > 0 ? '+' : '') + fmt(c.diff) + ')' : '') })))] : null));
+    .bk-title {
+      font-family: 'Fraunces', serif;
     }
-  } else {
-    const months = new Map();
-    for (const d of days) {
-      const m = d.day.slice(0, 7);
-      if (!months.has(m)) months.set(m, { used: {}, days: 0 });
-      const o = months.get(m); o.days++;
-      for (const id in (d.used || {})) o.used[id] = r2((o.used[id] || 0) + d.used[id]);
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
     }
-    for (const [m, o] of [...months].sort((a, b) => b[0].localeCompare(a[0]))) {
-      const rows = Object.entries(o.used).sort((a, b) => b[1] - a[1]);
-      const now = new Date();
-      const span = m === dayKey(now).slice(0, 7) ? now.getDate() : new Date(+m.slice(0, 4), +m.slice(5, 7), 0).getDate();
-      const max = rows.length ? rows[0][1] : 1;
-      v.append(el('div', { class: 'card' }, el('h3', { text: fmtMonth(m) }),
-        el('span', { class: 'note', text: o.days + (o.days === 1 ? ' día con registro' : ' días con registro') }),
-        rows.length ? rows.map(([id, q]) => el('div', { style: 'display:flex;flex-direction:column;gap:4px' },
-          el('div', { class: 'line' }, el('span', { text: itemName(id) }), el('span', { text: fmt(q) + ' ' + itemUnit(id) + ' · ' + fmt(q / span) + '/día' })),
-          el('div', { class: 'meter' }, el('i', { style: 'width:' + Math.max(3, q / max * 100) + '%' })))) : el('span', { class: 'note', text: 'Sin consumo anotado' })));
+    ::-webkit-scrollbar-track {
+      background: #EAD9C1;
+      border-radius: 8px;
     }
-  }
-}
+    ::-webkit-scrollbar-thumb {
+      background: #8C5843;
+      border-radius: 8px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #502314;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
 
-function updateChrome() {
-  const n = plan().length;
-  const b = $('#pedBadge'); b.hidden = !n; b.textContent = n;
-  $('#sub').textContent = (S.itemsReady ? S.items.size + ' productos' : 'Conectando…') + (n ? ' · ' + n + ' para pedir' : '') + ' · ' + new Intl.DateTimeFormat('es-CL', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()) + (S.readOnly ? ' · solo lectura' : '');
-  document.querySelectorAll('#tabs .tab').forEach(t => t.setAttribute('aria-selected', t.dataset.tab === S.tab));
-}
-function render() {
-  updateChrome();
-  (S.tab === 'inv' ? renderInv : S.tab === 'ped' ? renderPed : S.tab === 'pla' ? renderPla : renderCon)();
-}
-function refresh() {
-  updateChrome();
-  if (S.tab === 'inv' && $('#list') && S.items.size) renderList(); else render();
-}
-document.querySelectorAll('#tabs .tab').forEach(t => t.addEventListener('click', () => { S.tab = t.dataset.tab; render(); window.scrollTo(0, 0); }));
+  <!-- Toast / Mensaje de notificación (sin alert) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
-render();
+  <!-- Header -->
+  <header class="bg-bk-brown text-bk-cream shadow-lg sticky top-0 z-30 border-b-4 border-bk-orange">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-bk-orange flex items-center justify-center shadow-md shrink-0 border-2 border-bk-cream">
+          <svg class="w-7 h-7 text-bk-brown" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M4 9C4 5.686 7.582 3 12 3s8 2.686 8 6H4zm-1 2.5h18a1.5 1.5 0 0 1 0 3H3a1.5 1.5 0 0 1 0-3zM4 17h16v1a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-1z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="bk-title text-xl sm:text-2xl font-black tracking-tight text-bk-cream">
+              Calculador de Pedidos
+            </h1>
+            <span class="bg-bk-red text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+              Reporte 543
+            </span>
+          </div>
+          <p id="header-store-info" class="text-xs sm:text-sm text-bk-creamDark font-medium">
+            E.Urbano Antofag - ESPACIO URBAN • Gestión de Cajas y Bolsas Cerradas
+          </p>
+        </div>
+      </div>
 
-// ---------- conexión ----------
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
-const KEY = 'bk-inv-v1';
-let DATA = null;
-try { DATA = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
-if (!DATA || typeof DATA !== 'object') DATA = {};
-DATA.items = DATA.items || {}; DATA.usage = DATA.usage || {};
-const listeners = new Set();
-const save = () => {
-  try { localStorage.setItem(KEY, JSON.stringify(DATA)); } catch (e) { toast('No se pudo guardar en el celular. Revisa el espacio disponible.'); }
-  listeners.forEach(f => f());
-};
-const clone = o => JSON.parse(JSON.stringify(o));
-const merge = (a, b) => { for (const k in b) { if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k])) a[k] = merge(a[k] && typeof a[k] === 'object' ? a[k] : {}, b[k]); else a[k] = b[k]; } return a; };
-const snapDoc = (id, d) => ({ id, exists: d !== undefined, data: () => d === undefined ? undefined : clone(d) });
-const colObj = n => DATA[n] || (DATA[n] = {});
-const newId = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36);
-function docRef(path) {
-  const [c, id] = path.split('/');
-  return {
-    id, path,
-    get: async () => snapDoc(id, colObj(c)[id]),
-    set: async d => { colObj(c)[id] = clone(d); save(); },
-    update: async d => { const cur = colObj(c)[id]; if (cur === undefined) throw new Error('missing'); merge(cur, clone(d)); save(); },
-    delete: async () => { delete colObj(c)[id]; save(); }
-  };
-}
-function query(c, ord, lim) {
-  return {
-    orderBy: (f, dir) => query(c, [f, dir || 'asc'], lim),
-    limit: n => query(c, ord, n),
-    onSnapshot: next => {
-      const fire = () => {
-        let docs = Object.entries(colObj(c)).map(([id, d]) => snapDoc(id, d));
-        if (ord) { const [f, dir] = ord; docs.sort((a, b) => { const x = a.data()[f], y = b.data()[f]; return (x > y ? 1 : x < y ? -1 : 0) * (dir === 'desc' ? -1 : 1); }); }
-        if (lim) docs = docs.slice(0, lim);
-        next({ docs, size: docs.length, empty: !docs.length });
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-load-sample" type="button"
+          class="px-3.5 py-2 rounded-xl bg-bk-cream text-bk-brown hover:bg-white font-bold text-xs sm:text-sm shadow transition flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-4 h-4 text-bk-red" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+          </svg>
+          <span>Cargar Ejemplo (14/12/2026)</span>
+        </button>
+
+        <label for="pdf-upload"
+          class="px-4 py-2 rounded-xl bg-bk-red hover:bg-red-700 text-white font-bold text-xs sm:text-sm shadow-md transition flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+          </svg>
+          <span>Subir PDF(s) 543</span>
+          <input id="pdf-upload" type="file" accept="application/pdf" multiple class="hidden" />
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Zona Drop PDF + Archivos cargados -->
+    <section id="drop-zone"
+      class="bg-white/85 backdrop-blur border-2 border-dashed border-bk-brown/35 hover:border-bk-red rounded-2xl p-4 sm:p-5 transition shadow-sm">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex items-start sm:items-center gap-3.5">
+          <div class="w-11 h-11 rounded-xl bg-bk-cream flex items-center justify-center shrink-0 text-bk-red">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+            </svg>
+          </div>
+          <div>
+            <h2 class="font-bold text-sm sm:text-base text-bk-brown">
+              Arrastra aquí uno o varios PDFs del Reporte 543
+            </h2>
+            <p class="text-xs text-bk-brown/75 mt-0.5">
+              Promedia el consumo diario (<span class="font-semibold">POS + Waste</span>) entre los días subidos y toma el <span class="font-semibold">Inventario Real</span> del reporte más reciente.
+            </p>
+          </div>
+        </div>
+
+        <div id="loaded-files-list" class="flex flex-wrap items-center gap-2">
+          <span class="text-xs italic text-bk-brown/60 bg-bk-cream/70 px-3 py-1.5 rounded-xl">
+            Ningún reporte cargado aún
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Parámetros de Cobertura y Margen Individual -->
+    <section class="bg-white rounded-2xl shadow-sm border border-bk-brown/15 p-4 sm:p-5">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-bk-creamDark">
+        <div>
+          <h2 class="font-extrabold text-base sm:text-lg text-bk-brown flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-bk-orange inline-block"></span>
+            Configuración de Ciclo (Lunes → Viernes → Lunes) y Base en Cajas
+          </h2>
+          <p class="text-xs text-bk-brown/75 mt-0.5">
+            Pedido cargado el <strong>Lunes</strong> para recepción el <strong>Viernes</strong> cubriendo hasta el siguiente <strong>Lunes</strong> + base en cajas/bolsas configurable por cada producto.
+          </p>
+        </div>
+
+        <div class="bg-bk-cream/80 border border-bk-brown/15 rounded-xl px-3.5 py-2 text-xs text-bk-brown">
+          <span class="font-bold text-bk-red">Fórmula:</span>
+          <span id="formula-summary-text" class="font-medium">
+            Necesidad = Uso Diario × 4d cobertura + Base (cajas × unid.)
+          </span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-4">
+        <!-- Días de cobertura entrega -> próximo pedido -->
+        <div class="bg-bk-cream/40 p-3.5 rounded-xl border border-bk-brown/10">
+          <label for="input-coverage-days" class="block text-xs font-bold uppercase tracking-wide text-bk-brown/80 mb-1">
+            Cobertura (Viernes → Lunes)
+          </label>
+          <div class="flex items-center gap-2">
+            <input id="input-coverage-days" type="number" min="1" max="30" step="1" value="4"
+              class="w-full px-3 py-2 rounded-xl border border-bk-brown/25 bg-white font-bold text-bk-brown focus:outline-none focus:ring-2 focus:ring-bk-orange" />
+            <span class="text-xs font-semibold text-bk-brown/70 shrink-0">días</span>
+          </div>
+          <p class="text-[11px] text-bk-brown/65 mt-1">Por defecto: 4 días (Vie, Sáb, Dom, Lun).</p>
+        </div>
+
+        <!-- Aplicar Base a todos (Cajas/Bolsas) -->
+        <div class="bg-bk-cream/40 p-3.5 rounded-xl border border-bk-brown/10">
+          <label for="input-bulk-margin" class="block text-xs font-bold uppercase tracking-wide text-bk-brown/80 mb-1">
+            Aplicar Base a todos
+          </label>
+          <div class="flex items-center gap-1.5">
+            <input id="input-bulk-margin" type="number" min="0" max="99" step="1" value="1"
+              class="w-20 px-2.5 py-2 rounded-xl border border-bk-brown/25 bg-white font-bold text-bk-brown focus:outline-none focus:ring-2 focus:ring-bk-orange" />
+            <span class="text-xs font-semibold text-bk-brown/70">cajas</span>
+            <button id="btn-apply-bulk-margin" type="button"
+              class="ml-auto px-3 py-2 rounded-xl bg-bk-orange hover:bg-orange-500 text-bk-brown font-extrabold text-xs shadow-xs transition cursor-pointer">
+              Aplicar a todos
+            </button>
+          </div>
+          <p class="text-[11px] text-bk-brown/65 mt-1">Iguala la base de todos los productos con consumo.</p>
+        </div>
+
+        <!-- Días de tránsito Lun -> Vie -->
+        <div class="bg-bk-cream/40 p-3.5 rounded-xl border border-bk-brown/10">
+          <div class="flex items-center justify-between mb-1">
+            <label for="input-lead-days" class="block text-xs font-bold uppercase tracking-wide text-bk-brown/80">
+              Tránsito (Lun → Vie)
+            </label>
+            <label class="inline-flex items-center gap-1 cursor-pointer select-none">
+              <input id="chk-deduct-lead" type="checkbox" class="w-3.5 h-3.5 accent-bk-red rounded cursor-pointer" />
+              <span class="text-[10px] font-bold text-bk-red">Descontar</span>
+            </label>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="input-lead-days" type="number" min="0" max="14" step="1" value="4" disabled
+              class="w-full px-3 py-2 rounded-xl border border-bk-brown/25 bg-white disabled:bg-gray-100 disabled:text-bk-brown/45 font-bold text-bk-brown focus:outline-none focus:ring-2 focus:ring-bk-orange" />
+            <span class="text-xs font-semibold text-bk-brown/70 shrink-0">días</span>
+          </div>
+          <p class="text-[11px] text-bk-brown/65 mt-1">Activa "Descontar" para restar consumo Lun-Jue.</p>
+        </div>
+
+        <!-- Incluir Waste en Consumo Diario -->
+        <div class="bg-bk-cream/40 p-3.5 rounded-xl border border-bk-brown/10 flex flex-col justify-between">
+          <div>
+            <span class="block text-xs font-bold uppercase tracking-wide text-bk-brown/80 mb-1.5">
+              Cálculo de Uso Diario
+            </span>
+            <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+              <input id="chk-include-waste" type="checkbox" checked
+                class="w-5 h-5 rounded accent-bk-red cursor-pointer" />
+              <span class="text-xs font-bold text-bk-brown">Sumar Waste al POS Usado</span>
+            </label>
+          </div>
+          <p class="text-[11px] text-bk-brown/65 mt-2">
+            Considera la merma real registrada en el reporte.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- KPIs Resumen -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="bg-white rounded-2xl p-4 border border-bk-brown/15 shadow-sm">
+        <p class="text-xs font-bold uppercase tracking-wider text-bk-brown/65">Insumos Analizados</p>
+        <p id="kpi-total-skus" class="text-2xl sm:text-3xl font-black text-bk-brown mt-1">0</p>
+        <p id="kpi-active-skus" class="text-xs text-bk-brown/70 mt-1">0 con movimiento o stock</p>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-bk-brown/15 shadow-sm">
+        <p class="text-xs font-bold uppercase tracking-wider text-bk-brown/65">Productos a Pedir</p>
+        <p id="kpi-order-skus" class="text-2xl sm:text-3xl font-black text-bk-red mt-1">0</p>
+        <p class="text-xs text-bk-brown/70 mt-1">SKUs bajo nivel de cobertura</p>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-bk-brown/15 shadow-sm">
+        <p class="text-xs font-bold uppercase tracking-wider text-bk-brown/65">Total Bultos Cerrados</p>
+        <p id="kpi-total-boxes" class="text-2xl sm:text-3xl font-black text-bk-green mt-1">0</p>
+        <p id="kpi-boxes-breakdown" class="text-xs text-bk-brown/70 mt-1">0 cajas • 0 bolsas</p>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-bk-brown/15 shadow-sm">
+        <p class="text-xs font-bold uppercase tracking-wider text-bk-brown/65">Cobertura</p>
+        <p id="kpi-total-days" class="text-2xl sm:text-3xl font-black text-bk-orange mt-1">4d + Base</p>
+        <p id="kpi-days-breakdown" class="text-xs text-bk-brown/70 mt-1">Base individual por SKU</p>
+      </div>
+    </section>
+
+    <!-- Barra de Herramientas, Filtros y Exportación -->
+    <section class="bg-white rounded-2xl shadow-sm border border-bk-brown/15 overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-bk-creamDark flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <!-- Buscador y Toggles -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
+          <div class="relative flex-1 max-w-md">
+            <svg class="w-4 h-4 text-bk-brown/50 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+            </svg>
+            <input id="search-input" type="text" placeholder="Buscar por ID o nombre (ej. Whopper, Papas, 800001)..."
+              class="w-full pl-10 pr-4 py-2 rounded-xl border border-bk-brown/25 bg-bk-cream/30 text-sm font-medium text-bk-brown placeholder-bk-brown/45 focus:outline-none focus:ring-2 focus:ring-bk-orange" />
+          </div>
+
+          <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-bk-cream/70 border border-bk-brown/15 cursor-pointer select-none">
+            <input id="chk-only-order" type="checkbox" class="w-4 h-4 accent-bk-red rounded cursor-pointer" />
+            <span class="text-xs font-bold text-bk-brown">Solo productos a pedir</span>
+          </label>
+
+          <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-bk-cream/70 border border-bk-brown/15 cursor-pointer select-none">
+            <input id="chk-hide-zero-all" type="checkbox" checked class="w-4 h-4 accent-bk-brown rounded cursor-pointer" />
+            <span class="text-xs font-bold text-bk-brown">Ocultar inactivos</span>
+          </label>
+        </div>
+
+        <!-- Botones de Acción -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-reset-packs" type="button" title="Restaurar formatos de caja/bolsa detectados automáticamente"
+            class="px-3 py-2 rounded-xl border border-bk-brown/25 text-bk-brown hover:bg-bk-cream text-xs font-bold transition cursor-pointer">
+            Restaurar Formatos
+          </button>
+
+          <button id="btn-copy-whatsapp" type="button"
+            class="px-3.5 py-2 rounded-xl bg-bk-brown hover:bg-bk-brownLight text-bk-cream text-xs font-bold shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-4 h-4 text-bk-orange" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/>
+            </svg>
+            <span>Copiar Resumen</span>
+          </button>
+
+          <button id="btn-export-csv" type="button"
+            class="px-3.5 py-2 rounded-xl bg-bk-green hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+            </svg>
+            <span>Exportar Excel / CSV</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tabla Responsiva -->
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-bk-brown text-bk-cream text-[11px] uppercase tracking-wider">
+              <th class="py-3 px-3 font-bold">ID</th>
+              <th class="py-3 px-3 font-bold">Producto</th>
+              <th class="py-3 px-3 font-bold text-right">Inv. Real</th>
+              <th class="py-3 px-3 font-bold text-right">Uso Diario<br><span class="text-[9px] font-normal text-bk-creamDark">(POS+Waste)</span></th>
+              <th class="py-3 px-3 font-bold text-center">Base<br><span class="text-[9px] font-normal text-bk-orange">(Cajas / Bolsas)</span></th>
+              <th class="py-3 px-3 font-bold text-right">Necesidad Total<br><span class="text-[9px] font-normal text-bk-creamDark">(Unidades)</span></th>
+              <th class="py-3 px-3 font-bold text-center">Formato Caja / Bolsa<br><span class="text-[9px] font-normal text-bk-orange">(Unid. + Tipo)</span></th>
+              <th class="py-3 px-3 font-bold text-center bg-bk-red text-white">Pedido Final<br><span class="text-[9px] font-normal text-bk-cream">(Bultos Cerrados)</span></th>
+            </tr>
+          </thead>
+          <tbody id="inventory-tbody" class="divide-y divide-bk-creamDark text-sm">
+            <!-- Renderizado dinámico -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Estado Vacío -->
+      <div id="empty-state" class="py-12 px-4 text-center">
+        <div class="w-16 h-16 rounded-2xl bg-bk-cream mx-auto flex items-center justify-center text-bk-brown/50 mb-3">
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+          </svg>
+        </div>
+        <h3 class="font-bold text-base text-bk-brown">Aún no hay datos de inventario cargados</h3>
+        <p class="text-xs text-bk-brown/70 max-w-md mx-auto mt-1">
+          Sube uno o varios archivos PDF del <strong>Reporte 543</strong> arriba, o presiona <strong>"Cargar Ejemplo (14/12/2026)"</strong> para probar el cálculo con base individual por producto.
+        </p>
+      </div>
+    </section>
+
+    <!-- Nota explicativa -->
+    <footer class="text-center text-xs text-bk-brown/70 pb-6 space-y-1">
+      <p>
+        Tanto el <strong>Base (Cajas/Bolsas)</strong> como el <strong>Formato de Caja/Bolsa</strong> de cada ID se guardan automáticamente en tu navegador (<code>localStorage</code>).
+      </p>
+      <p>
+        Redondeo automático hacia arriba (<code>Math.ceil</code>) para garantizar entrega en <strong>cajas o bolsas cerradas</strong>.
+      </p>
+    </footer>
+  </main>
+
+  <!-- Ventana para editar unidades por caja y base en cajas -->
+  <dialog id="edit-dialog" class="m-auto w-[92%] max-w-sm rounded-2xl p-0 bg-white text-bk-brown shadow-2xl border border-bk-brown/20 backdrop:bg-black/50">
+    <form id="edit-form" class="p-5">
+      <h3 id="edit-title" class="font-extrabold text-base"></h3>
+      <p id="edit-product" class="text-xs text-bk-brown/70 mt-0.5"></p>
+      <div class="flex items-center justify-center gap-2 mt-4">
+        <button id="edit-minus" type="button" class="w-11 h-11 rounded-xl bg-bk-cream font-black text-xl cursor-pointer">−</button>
+        <input id="edit-value" type="number" step="1" required inputmode="numeric"
+          class="w-28 h-11 text-center rounded-xl border-2 border-bk-orange font-black text-lg focus:outline-none focus:ring-2 focus:ring-bk-orange" />
+        <button id="edit-plus" type="button" class="w-11 h-11 rounded-xl bg-bk-cream font-black text-xl cursor-pointer">+</button>
+      </div>
+      <p id="edit-help" class="text-[11px] text-center text-bk-brown/65 mt-2"></p>
+      <div class="flex justify-end gap-2 mt-4">
+        <button id="edit-cancel" type="button" class="px-4 py-2 rounded-xl border border-bk-brown/25 text-xs font-bold cursor-pointer">Cancelar</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-bk-green text-white text-xs font-bold cursor-pointer">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    // Configurar worker de PDF.js
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    // =========================================================================
+    // 1. ESTADO Y CONSTANTES DE LA APLICACIÓN
+    // =========================================================================
+    const STORAGE_KEY_PACKS = 'bk_543_pack_configs_v2';
+    const STORAGE_KEY_BASES = 'bk_543_product_base_boxes_v1';
+
+    // Diccionario inteligente de formatos de empaque { size, unit: 'Caja' | 'Bolsa' }
+    const KNOWN_PACK_CONFIGS = {
+      '800001': { size: 1, unit: 'Bolsa' },      // Aros de Cebolla
+      '800021': { size: 9, unit: 'Caja' },       // Barra brownie chocolate 9
+      '1000121': { size: 12, unit: 'Caja' },     // Cachantun Gas
+      '1000122': { size: 12, unit: 'Caja' },     // Cachantun S GAS
+      '1000036': { size: 1, unit: 'Bolsa' },     // Cebolla Bolsa
+      '1000073': { size: 1, unit: 'Bolsa' },     // Cebollita Frita/Crispy 1Kx1
+      '1000152': { size: 1, unit: 'Bolsa' },     // Cheese Pillows
+      '1000219': { size: 1300, unit: 'Caja' },   // Chicken Fries X 1300 Uni
+      '800003': { size: 1, unit: 'Caja' },       // Chicken Patty
+      '800011': { size: 1, unit: 'Caja' },       // Chicken Patty Vegetal
+      '800023': { size: 4, unit: 'Caja' },       // Chili cheese bite 1K x 4U
+      '1000221': { size: 1, unit: 'Caja' },      // Compota Manzana
+      '1053': { size: 20, unit: 'Caja' },        // Croissant 60Gx20U
+      '1100218': { size: 36, unit: 'Caja' },     // DONUT TRICOLOR X 36
+      '800051': { size: 1, unit: 'Caja' },       // Empanada de Queso
+      '800022': { size: 1, unit: 'Caja' },       // Galleton de chocolate 750
+      '1020340': { size: 1, unit: 'Caja' },      // H. Steackhouse XT 7oz
+      '800024': { size: 30, unit: 'Caja' },      // Huevo Patty 60Gx30U
+      '1000119': { size: 19, unit: 'Caja' },     // Jarabe 7UP 19 Lts
+      '1000125': { size: 19, unit: 'Caja' },     // Jarabe Bilz 19 Lts
+      '1000118': { size: 19, unit: 'Caja' },     // Jarabe Crush 19 Lts
+      '1000120': { size: 19, unit: 'Caja' },     // Jarabe Kem 19 Lts
+      '1000126': { size: 19, unit: 'Caja' },     // Jarabe Pap 19 Lts
+      '1000117': { size: 19, unit: 'Caja' },     // Jarabe Pepsi 19 Lts
+      '1000144': { size: 19, unit: 'Caja' },     // Jarabe Pepsi Zero 19lt
+      '1000222': { size: 1, unit: 'Caja' },      // Jugo Watss NLight
+      '1000147': { size: 24, unit: 'Caja' },     // Lata Crush
+      '1000135': { size: 24, unit: 'Caja' },     // Lata Kem
+      '1000136': { size: 24, unit: 'Caja' },     // Lata Pepsi 350 cc
+      '1000145': { size: 24, unit: 'Caja' },     // Lata Pepsi Zero
+      '1000038': { size: 1, unit: 'Bolsa' },     // Lechuga Procesada Bolsa
+      '1000057': { size: 1, unit: 'Bolsa' },     // Lechuga Variedad 500 Gr
+      '1100222': { size: 24, unit: 'Caja' },     // Medialunas 40 x24U
+      '800041': { size: 1, unit: 'Caja' },       // Mega Patty
+      '900046': { size: 1, unit: 'Bolsa' },      // Mezcla Premium Bocado
+      '800006': { size: 1, unit: 'Caja' },       // Nuggets
+      '800010': { size: 1, unit: 'Caja' },       // Nuggets Vegetal
+      '1100009': { size: 1, unit: 'Bolsa' },     // Palta Procesada
+      '1000151': { size: 24, unit: 'Bolsa' },    // Pan Especiales 24 Un
+      '1000150': { size: 30, unit: 'Bolsa' },    // Pan Hamburguesa 30 Un
+      '1000154': { size: 180, unit: 'Caja' },    // Pan masa madre 20Ux9
+      '1020339': { size: 180, unit: 'Caja' },    // Pan Papas 20 Unds x 9 B
+      '1000048': { size: 20, unit: 'Bolsa' },    // Pan Whopper 20 Un
+      '800045': { size: 1, unit: 'Bolsa' },      // Papas Farm Frites
+      '800025': { size: 48, unit: 'Caja' },      // Pie Chocolate x 48 Un
+      '800014': { size: 1, unit: 'Caja' },       // Pie de Manzana
+      '1100013': { size: 256, unit: 'Caja' },    // Pollo JR 1X256UN
+      '100000': { size: 1, unit: 'Caja' },       // Premium Generico
+      '900027': { size: 1, unit: 'Caja' },       // Queso Cheddar 1x18.16
+      '1000072': { size: 1, unit: 'Bolsa' },     // Queso parmesano escama
+      '1000149': { size: 1, unit: 'Caja' },      // Rebel Patty
+      '800016': { size: 24, unit: 'Caja' },      // Redbull Lata 250CC x24 U
+      '800017': { size: 24, unit: 'Caja' },      // Redbull Sugar Free Lata 2
+      '800018': { size: 24, unit: 'Caja' },      // Redbull Yellow Lata 250C
+      '900045': { size: 1, unit: 'Caja' },       // Tocino
+      '1000037': { size: 1, unit: 'Caja' },      // Tomate
+      '800020': { size: 1, unit: 'Caja' }        // Whopper Patty
+    };
+
+    // Datos reales extraídos del PDF 543 (14/12/2026 - E.Urbano Antofag)
+    const SAMPLE_REPORT_14_12_2026 = {
+      fileName: 'Reporte_543_14-12-2026.pdf',
+      reportDate: '12/14/2026',
+      timestamp: new Date('2026-12-14T22:43:26').getTime(),
+      store: 'E.Urbano Antofag - ESPACIO URBAN',
+      items: [
+        { id: '800001', desc: 'Aros de Cebolla', inicio: 407.00, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 214.00, enMano: 193.00, real: 192.00 },
+        { id: '800021', desc: 'Barra brownie chocolate 9', inicio: 19.00, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 0.00, enMano: 19.00, real: 19.00 },
+        { id: '1000121', desc: 'Cachantun Gas', inicio: 52.00, recep: 36.00, transIn: 0, transOut: 0, waste: 0.00, pos: 2.00, enMano: 86.00, real: 86.00 },
+        { id: '1000122', desc: 'Cachantun S GAS', inicio: 46.00, recep: 60.00, transIn: 0, transOut: 0, waste: 0.00, pos: 5.00, enMano: 101.00, real: 101.00 },
+        { id: '1000036', desc: 'Cebolla Bolsa', inicio: 8.90, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 1.31, enMano: 7.59, real: 6.00 },
+        { id: '1000073', desc: 'Cebollita Frita/Crispy 1Kx1', inicio: 0.00, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 0.00, enMano: 0.00, real: 0.00 },
+        { id: '1000152', desc: 'Cheese Pillows', inicio: 1350.00, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 81.00, enMano: 1269.00, real: 1272.00 },
+        { id: '1000219', desc: 'Chicken Fries X 1300 Uni', inicio: 1208.00, recep: 0, transIn: 0, transOut: 0, waste: 1.00, pos: 26.00, enMano: 1181.00, real: 1181.00 },
+        { id: '800003', desc: 'Chicken Patty', inicio: 251.00, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 15.00, enMano: 236.00, real: 238.00 },
+        { id: '800011', desc: 'Chicken Patty Vegetal', inicio: 157.00, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 4.00, enMano: 153.00, real: 153.00 },
+        { id: '800023', desc: 'Chili cheese bite 1K x 4U', inicio: 600.00, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 18.00, enMano: 582.00, real: 582.00 },
+        { id: '800073', desc: 'CHOCORISIMO DULCE D', inicio: 0.00, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 0.00, enMano: 0.00, real: 0.00 },
+        { id: '1000221', desc: 'Compota Manzana', inicio: 7.00, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 15.00, enMano: -8.00, real: 0.00 },
+        { id: '1053', desc: 'Croissant 60Gx20U', inicio: 95.00, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 0.00, enMano: 95.00, real: 95.00 },
+        { id: '1100216', desc: 'DONUT SABOR FRESA X', inicio: 0.00, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 0.00, enMano: 0.00, real: 0.00 },
+        { id: '1100218', desc: 'DONUT TRICOLOR X 36', inicio: 0.00, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 0.00, enMano: 0.00, real: 0.00 },
+        { id: '800051', desc: 'Empanada de Queso', inicio: 20.00, recep: 0, transIn: 192.00, transOut: 0, waste: 0.00, pos: 12.00, enMano: 200.00, real: 200.00 },
+        { id: '800022', desc: 'Galleton de chocolate 750', inicio: 32.00, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 0.00, enMano: 32.00, real: 32.00 },
+        { id: '1020340', desc: 'H. Steackhouse XT 7oz', inicio: 0.00, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 1.00, enMano: -1.00, real: 0.00 },
+        { id: '800024', desc: 'Huevo Patty 60Gx30U', inicio: 0.00, recep: 20.00, transIn: 0, transOut: 0, waste: 0.00, pos: 0.00, enMano: 20.00, real: 20.00 },
+        { id: '1000119', desc: 'Jarabe 7UP 19 Lts', inicio: 0.00, recep: 41.80, transIn: 0, transOut: 0, waste: 0.00, pos: 0.62, enMano: 41.18, real: 41.10 },
+        { id: '1000125', desc: 'Jarabe Bilz 19 Lts', inicio: 0.00, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 0.00, enMano: 0.00, real: 0.00 },
+        { id: '1000118', desc: 'Jarabe Crush 19 Lts', inicio: 0.00, recep: 13.70, transIn: 0, transOut: 0, waste: 0.00, pos: 0.88, enMano: 12.82, real: 12.50 },
+        { id: '1000120', desc: 'Jarabe Kem 19 Lts', inicio: 54.60, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 1.02, enMano: 53.58, real: 53.70 },
+        { id: '1000126', desc: 'Jarabe Pap 19 Lts', inicio: 40.80, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 1.33, enMano: 39.47, real: 39.20 },
+        { id: '1000117', desc: 'Jarabe Pepsi 19 Lts', inicio: 38.00, recep: 62.90, transIn: 0, transOut: 0, waste: 0.00, pos: 4.47, enMano: 96.43, real: 97.00 },
+        { id: '1000144', desc: 'Jarabe Pepsi Zero 19lt', inicio: 19.00, recep: 64.70, transIn: 0, transOut: 0, waste: 0.00, pos: 2.10, enMano: 81.60, real: 81.90 },
+        { id: '1000222', desc: 'Jugo Watss NLight', inicio: 0.00, recep: 84.00, transIn: 0, transOut: 0, waste: 0.00, pos: 15.00, enMano: 69.00, real: 69.00 },
+        { id: '1000147', desc: 'Lata Crush', inicio: 96.00, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 2.00, enMano: 94.00, real: 95.00 },
+        { id: '1000135', desc: 'Lata Kem', inicio: 96.00, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 12.00, enMano: 84.00, real: 84.00 },
+        { id: '1000136', desc: 'Lata Pepsi 350 cc', inicio: 192.00, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 5.00, enMano: 187.00, real: 187.00 },
+        { id: '1000145', desc: 'Lata Pepsi Zero', inicio: 192.00, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 14.00, enMano: 178.00, real: 178.00 },
+        { id: '1000038', desc: 'Lechuga Procesada Bolsa', inicio: 16.00, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 2.52, enMano: 13.48, real: 16.90 },
+        { id: '1000057', desc: 'Lechuga Variedad 500 Gr', inicio: 1.00, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 0.18, enMano: 0.82, real: 1.40 },
+        { id: '1100222', desc: 'Medialunas 40 x24U', inicio: 0.00, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 0.00, enMano: 0.00, real: 0.00 },
+        { id: '800041', desc: 'Mega Patty', inicio: 1222.00, recep: 0, transIn: 0, transOut: 0, waste: 3.00, pos: 113.00, enMano: 1106.00, real: 1106.00 },
+        { id: '900046', desc: 'Mezcla Premium Bocado', inicio: 95.90, recep: 0, transIn: 0, transOut: 30.00, waste: 0.00, pos: 6.77, enMano: 59.13, real: 57.70 },
+        { id: '1100219', desc: 'MUFFIN TULIPE CHOC X', inicio: 0.00, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 0.00, enMano: 0.00, real: 0.00 },
+        { id: '800006', desc: 'Nuggets', inicio: 275.00, recep: 0, transIn: 944.00, transOut: 0, waste: 0.00, pos: 201.00, enMano: 1018.00, real: 1062.00 },
+        { id: '800010', desc: 'Nuggets Vegetal', inicio: 0.00, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 0.00, enMano: 0.00, real: 0.00 },
+        { id: '1100009', desc: 'Palta Procesada', inicio: 3.00, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 1.52, enMano: 1.48, real: 1.50 },
+        { id: '1000151', desc: 'Pan Especiales 24 Un', inicio: 34.00, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 24.00, enMano: 10.00, real: 14.00 },
+        { id: '1000150', desc: 'Pan Hamburguesa 30 Un', inicio: 188.00, recep: 0, transIn: 0, transOut: 0, waste: 1.00, pos: 81.00, enMano: 106.00, real: 106.00 },
+        { id: '1000154', desc: 'Pan masa madre 20Ux9', inicio: 527.00, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 3.00, enMano: 524.00, real: 525.00 },
+        { id: '1020339', desc: 'Pan Papas 20 Unds x 9 B', inicio: 255.00, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 20.00, enMano: 235.00, real: 234.00 },
+        { id: '1020343', desc: 'Pan Whop cong sesamo n', inicio: 0.00, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 0.00, enMano: 0.00, real: 0.00 },
+        { id: '1000048', desc: 'Pan Whopper 20 Un', inicio: 210.00, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 160.00, enMano: 50.00, real: 60.00 },
+        { id: '1000071', desc: 'Pan Whopper Queso ched', inicio: 0.00, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 0.00, enMano: 0.00, real: 0.00 },
+        { id: '800045', desc: 'Papas Farm Frites', inicio: 72.50, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 51.15, enMano: 21.35, real: 30.00 },
+        { id: '800025', desc: 'Pie Chocolate x 48 Un', inicio: 107.00, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 3.00, enMano: 104.00, real: 104.00 },
+        { id: '800014', desc: 'Pie de Manzana', inicio: 21.00, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 1.00, enMano: 20.00, real: 19.00 },
+        { id: '1100013', desc: 'Pollo JR 1X256UN', inicio: 233.00, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 4.00, enMano: 229.00, real: 229.00 },
+        { id: '100000', desc: 'Premium Generico', inicio: 209.00, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 15.00, enMano: 194.00, real: 194.00 },
+        { id: '900027', desc: 'Queso Cheddar 1x18.16', inicio: 5923.00, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 407.00, enMano: 5516.00, real: 5514.00 },
+        { id: '1000072', desc: 'Queso parmesano escama', inicio: 2.50, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 0.04, enMano: 2.46, real: 2.50 },
+        { id: '1000149', desc: 'Rebel Patty', inicio: 168.00, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 4.00, enMano: 164.00, real: 164.00 },
+        { id: '800016', desc: 'Redbull Lata 250CC x24 U', inicio: 19.00, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 11.00, enMano: 8.00, real: 7.00 },
+        { id: '800017', desc: 'Redbull Sugar Free Lata 2', inicio: 37.00, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 0.00, enMano: 37.00, real: 36.00 },
+        { id: '800018', desc: 'Redbull Yellow Lata 250C', inicio: 24.00, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 1.00, enMano: 23.00, real: 22.00 },
+        { id: '1000064', desc: 'RUCULA PRE ELABORA', inicio: 0.00, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 0.00, enMano: 0.00, real: 0.00 },
+        { id: '900045', desc: 'Tocino', inicio: 3960.00, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 263.50, enMano: 3696.50, real: 3701.00 },
+        { id: '1000037', desc: 'Tomate', inicio: 3.20, recep: 0, transIn: 0, transOut: 0, waste: 1.70, pos: 6.18, enMano: -4.68, real: 0.00 },
+        { id: '1100256', desc: 'VasoCerm mand/grogu ca', inicio: 0.00, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 0.00, enMano: 0.00, real: 0.00 },
+        { id: '800020', desc: 'Whopper Patty', inicio: 572.00, recep: 0, transIn: 0, transOut: 0, waste: 0.00, pos: 253.00, enMano: 319.00, real: 324.00 }
+      ]
+    };
+
+    // Estado global
+    const state = {
+      reports: [],
+      consolidatedItems: [],
+      savedPackConfigs: loadFromStorage(STORAGE_KEY_PACKS),   // { id: { size: number, unit: 'Caja'|'Bolsa' } }
+      savedProductBases: loadFromStorage(STORAGE_KEY_BASES), // { id: number } (cajas o bolsas)
+      manualOrders: {},
+      coverageDays: 4,
+      deductLeadTime: false,
+      leadDays: 4,
+      includeWaste: true,
+      searchQuery: '',
+      onlyOrder: false,
+      hideZeroAll: true
+    };
+
+    // =========================================================================
+    // 2. PERSISTENCIA Y UTILIDADES
+    // =========================================================================
+    function loadFromStorage(key) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveToStorage(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (e) {
+        console.warn('No se pudo guardar en localStorage:', e);
+      }
+    }
+
+    function inferPackConfig(id, desc) {
+      if (state.savedPackConfigs[id] && state.savedPackConfigs[id].size > 0) {
+        return {
+          size: Number(state.savedPackConfigs[id].size),
+          unit: state.savedPackConfigs[id].unit || 'Caja'
+        };
+      }
+      if (KNOWN_PACK_CONFIGS[id]) {
+        return { ...KNOWN_PACK_CONFIGS[id] };
+      }
+
+      const d = (desc || '').toUpperCase();
+      const defaultUnit = (d.includes('BOLSA') || d.includes('PAN ') || d.includes('CEBOLLA') || d.includes('LECHUGA') || d.includes('PAPAS')) ? 'Bolsa' : 'Caja';
+
+      // Patrón "20Ux9" o "20 Unds x 9"
+      const multiMatch = d.match(/(\d+)\s*(?:U|UN|UNDS?)\s*[X*]\s*(\d+)/i);
+      if (multiMatch) {
+        return { size: parseInt(multiMatch[1], 10) * parseInt(multiMatch[2], 10), unit: 'Caja' };
+      }
+
+      // Patrón "1X256UN" o "X 1300 Uni"
+      const xUnMatch = d.match(/[X*]\s*(\d+)\s*(?:U|UN|UNI|UNDS)\b/i);
+      if (xUnMatch) {
+        return { size: parseInt(xUnMatch[1], 10), unit: 'Caja' };
+      }
+
+      // Patrón "20 Un" o "30 Un"
+      const unMatch = d.match(/\b(\d+)\s*(?:UN|UNI|UNDS)\b/i);
+      if (unMatch) {
+        return { size: parseInt(unMatch[1], 10), unit: defaultUnit };
+      }
+
+      // Jarabes 19 Lts
+      const ltsMatch = d.match(/(\d+)\s*LTS?\b/i);
+      if (ltsMatch && d.includes('JARABE')) {
+        return { size: parseInt(ltsMatch[1], 10), unit: 'Caja' };
+      }
+
+      if (d.includes('LATA')) {
+        return { size: 24, unit: 'Caja' };
+      }
+
+      return { size: 1, unit: defaultUnit };
+    }
+
+    function getProductBase(id) {
+      const val = Number(state.savedProductBases[id]);
+      return isNaN(val) ? 0 : Math.max(0, val); // Valor por defecto: 0 cajas de base
+    }
+
+    function formatNum(num, decimals = 2) {
+      if (num === null || num === undefined || isNaN(num)) return '0';
+      return Number(num).toFixed(decimals).replace(/\.00$/, '');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-bk-green text-white border-emerald-300',
+        error: 'bg-bk-red text-white border-red-300',
+        info: 'bg-bk-brown text-bk-cream border-bk-orange'
       };
-      listeners.add(fire); fire();
-      return () => listeners.delete(fire);
+      toast.className = `${colors[type] || colors.info} pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-semibold flex items-center justify-between gap-3 transition-all duration-300`;
+      toast.innerHTML = `<span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3500);
     }
-  };
-}
-const db = { doc: docRef, collection: c => ({ ...query(c), doc: id => docRef(c + '/' + (id || newId())) }) };
-S.db = db;
-function exportBackup() {
-  const blob = new Blob([JSON.stringify(DATA)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = 'inventario-bk-' + today() + '.json';
-  document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  toast('Respaldo exportado');
-}
-function importBackup() {
-  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/json,.json';
-  inp.addEventListener('change', async () => {
-    const f = inp.files && inp.files[0]; if (!f) return;
-    try {
-      const o = JSON.parse(await f.text());
-      if (!o || typeof o.items !== 'object' || typeof o.usage !== 'object') throw new Error('bad');
-      DATA = o; save(); toast('Respaldo cargado');
-    } catch (e) { toast('El archivo no es un respaldo válido.'); }
-  });
-  inp.click();
-}
-const fail = () => { $('#sub').textContent = 'No se pudo leer la base'; };
-db.collection('items').onSnapshot(s => {
-  S.items = new Map(s.docs.map(d => [d.id, { id: d.id, ...d.data() }]));
-  S.itemsReady = true; refresh();
-}, fail);
-db.collection('usage').orderBy('day', 'desc').limit(400).onSnapshot(s => {
-  S.usage = new Map(s.docs.map(d => [d.id, d.data()]));
-  S.usageReady = true; refresh();
-}, fail);
-})();
-</script>
+
+    // =========================================================================
+    // 3. PARSER DE PDF PARA REPORTE 543 (PDF.js)
+    // =========================================================================
+    async function parseReport543PDF(file) {
+      const arrayBuffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+
+      let reportDate = 'Fecha desconocida';
+      let storeName = 'E.Urbano Antofag - ESPACIO URBAN';
+      const extractedItems = [];
+
+      for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+        const page = await pdf.getPage(pageNum);
+        const textContent = await page.getTextContent();
+
+        const rowsMap = [];
+        for (const item of textContent.items) {
+          const str = item.str.trim();
+          if (!str) continue;
+          const x = item.transform[4];
+          const y = item.transform[5];
+
+          let row = rowsMap.find(r => Math.abs(r.y - y) < 4.5);
+          if (!row) {
+            row = { y, cells: [] };
+            rowsMap.push(row);
+          }
+          row.cells.push({ x, str });
+        }
+
+        rowsMap.sort((a, b) => b.y - a.y);
+
+        for (const row of rowsMap) {
+          row.cells.sort((a, b) => a.x - b.x);
+          const lineText = row.cells.map(c => c.str).join(' ');
+
+          const dateMatch = lineText.match(/(\d{1,2}\/\d{1,2}\/\d{4})/);
+          if (dateMatch && reportDate === 'Fecha desconocida') {
+            reportDate = dateMatch[1];
+          }
+
+          if (lineText.includes('ESPACIO URBAN') || lineText.includes('E.Urbano')) {
+            storeName = 'E.Urbano Antofag - ESPACIO URBAN';
+          }
+
+          if (
+            lineText.includes('Totales') ||
+            lineText.includes('Total Costo') ||
+            lineText.includes('Inventario Burger King') ||
+            lineText.includes('Descripcion')
+          ) {
+            continue;
+          }
+
+          const firstCell = row.cells[0]?.str || '';
+          if (/^\d{4,8}$/.test(firstCell)) {
+            const id = firstCell;
+            const descParts = [];
+            const nums = [];
+
+            for (let i = 1; i < row.cells.length; i++) {
+              const token = row.cells[i].str;
+              const subTokens = token.split(/\s+/);
+              for (const st of subTokens) {
+                const cleaned = st.replace(/,/g, '');
+                if (/^-?\d+(\.\d+)?$/.test(cleaned)) {
+                  nums.push(parseFloat(cleaned));
+                } else {
+                  descParts.push(st);
+                }
+              }
+            }
+
+            const desc = descParts.join(' ').trim() || `Producto ${id}`;
+
+            if (nums.length >= 8) {
+              extractedItems.push({
+                id,
+                desc,
+                inicio: nums[0] ?? 0,
+                recep: nums[1] ?? 0,
+                transIn: nums[2] ?? 0,
+                transOut: nums[3] ?? 0,
+                waste: nums[4] ?? 0,
+                pos: nums[5] ?? 0,
+                enMano: nums[6] ?? 0,
+                real: nums[7] ?? 0
+              });
+            }
+          }
+        }
+      }
+
+      if (extractedItems.length === 0) {
+        throw new Error(`No se encontraron filas válidas del Reporte 543 en "${file.name}".`);
+      }
+
+      let ts = file.lastModified || Date.now();
+      const parts = reportDate.split('/');
+      if (parts.length === 3) {
+        const m = parseInt(parts[0], 10);
+        const d = parseInt(parts[1], 10);
+        const y = parseInt(parts[2], 10);
+        const parsedDate = m > 12 ? new Date(y, d - 1, m) : new Date(y, m - 1, d);
+        if (!isNaN(parsedDate.getTime())) {
+          ts = parsedDate.getTime();
+        }
+      }
+
+      return {
+        fileName: file.name,
+        reportDate,
+        timestamp: ts,
+        store: storeName,
+        items: extractedItems
+      };
+    }
+
+    // =========================================================================
+    // 4. CONSOLIDACIÓN Y FÓRMULA DE CÁLCULO ACTUALIZADA
+    // =========================================================================
+    function consolidateReports() {
+      if (state.reports.length === 0) {
+        state.consolidatedItems = [];
+        return;
+      }
+
+      const sorted = [...state.reports].sort((a, b) => a.timestamp - b.timestamp);
+      const latestReport = sorted[sorted.length - 1];
+      const numDays = sorted.length;
+
+      document.getElementById('header-store-info').textContent =
+        `${latestReport.store} • ${numDays} reporte(s) cargado(s) • Último cierre: ${latestReport.reportDate}`;
+
+      const map = new Map();
+
+      for (const rep of sorted) {
+        for (const item of rep.items) {
+          if (!map.has(item.id)) {
+            map.set(item.id, {
+              id: item.id,
+              desc: item.desc,
+              totalPos: 0,
+              totalWaste: 0,
+              daysCount: 0,
+              latestReal: item.real,
+              latestEnMano: item.enMano
+            });
+          }
+          const entry = map.get(item.id);
+          entry.desc = item.desc || entry.desc;
+          entry.totalPos += Number(item.pos) || 0;
+          entry.totalWaste += Number(item.waste) || 0;
+          entry.daysCount += 1;
+          entry.latestReal = Number(item.real) || 0;
+          entry.latestEnMano = Number(item.enMano) || 0;
+        }
+      }
+
+      state.consolidatedItems = Array.from(map.values()).map(entry => {
+        const divisor = Math.max(1, numDays);
+        const avgPos = entry.totalPos / divisor;
+        const avgWaste = entry.totalWaste / divisor;
+        const packConfig = inferPackConfig(entry.id, entry.desc);
+        const baseBoxes = getProductBase(entry.id);
+
+        return {
+          ...entry,
+          avgPos,
+          avgWaste,
+          packSize: packConfig.size,
+          packUnit: packConfig.unit,
+          baseBoxes
+        };
+      });
+    }
+
+    function calculateRowMetrics(item) {
+      // 1. Consumo Diario = (POS + Waste) / días_reportes
+      const dailyUsage = state.includeWaste ? (item.avgPos + item.avgWaste) : item.avgPos;
+
+      // 2. Stock Proyectado al Viernes = Inventario Real - (Consumo Diario * días_tránsito_lun_vie)
+      const activeLeadDays = state.deductLeadTime ? state.leadDays : 0;
+      const projectedStockAtDelivery = Math.max(0, item.latestReal - (dailyUsage * activeLeadDays));
+
+      // 3. Necesidad Total = Consumo Diario * días_cobertura + (base_en_cajas * unidades_por_caja)
+      const baseUnits = item.baseBoxes * item.packSize;
+      const neededUnits = dailyUsage * state.coverageDays + baseUnits;
+
+      // 4. Unidades a Cubrir = max(0, Necesidad Total - Stock Proyectado)
+      const netMissingUnits = Math.max(0, neededUnits - projectedStockAtDelivery);
+
+      // 5. Pedido Final (Cajas/Bolsas Cerradas) = Math.ceil(Unidades a Cubrir / unidades_por_empaque)
+      const autoBoxes = netMissingUnits > 0 ? Math.ceil(netMissingUnits / Math.max(1, item.packSize)) : 0;
+
+      const hasManualOverride = Object.prototype.hasOwnProperty.call(state.manualOrders, item.id);
+      const finalBoxes = hasManualOverride ? state.manualOrders[item.id] : autoBoxes;
+
+      return {
+        dailyUsage,
+        baseUnits,
+        projectedStockAtDelivery,
+        neededUnits,
+        netMissingUnits,
+        autoBoxes,
+        finalBoxes,
+        hasManualOverride
+      };
+    }
+
+    // =========================================================================
+    // 5. RENDERIZADO DE UI
+    // =========================================================================
+    function renderLoadedFiles() {
+      const container = document.getElementById('loaded-files-list');
+      if (state.reports.length === 0) {
+        container.innerHTML = `
+          <span class="text-xs italic text-bk-brown/60 bg-bk-cream/70 px-3 py-1.5 rounded-xl">
+            Ningún reporte cargado aún
+          </span>`;
+        return;
+      }
+
+      container.innerHTML = state.reports.map((rep, idx) => `
+        <div class="inline-flex items-center gap-2 bg-bk-cream border border-bk-brown/20 px-3 py-1.5 rounded-xl text-xs font-semibold text-bk-brown shadow-2xs">
+          <span class="w-2 h-2 rounded-full bg-bk-green"></span>
+          <span>${rep.fileName}</span>
+          <span class="text-[11px] text-bk-brown/65">(${rep.reportDate})</span>
+          <button type="button" onclick="removeReport(${idx})" title="Quitar reporte"
+            class="ml-1 text-bk-red hover:text-red-800 font-bold cursor-pointer">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function updateFormulaHeader() {
+      const summaryEl = document.getElementById('formula-summary-text');
+      const kpiDays = document.getElementById('kpi-total-days');
+      const kpiBreakdown = document.getElementById('kpi-days-breakdown');
+
+      let text = `Necesidad = Uso Diario × ${state.coverageDays}d cobertura + Base (cajas × unid.)`;
+      if (state.deductLeadTime && state.leadDays > 0) {
+        text += ` • Descontando ${state.leadDays}d tránsito Lun→Vie`;
+      }
+      summaryEl.textContent = text;
+      kpiDays.textContent = `${state.coverageDays}d + Base`;
+
+      // Calcular rango de bases individuales si hay productos cargados
+      if (state.consolidatedItems.length > 0) {
+        const bases = state.consolidatedItems.map(i => i.baseBoxes);
+        const minB = Math.min(...bases);
+        const maxB = Math.max(...bases);
+        kpiBreakdown.textContent = minB === maxB
+          ? `Todos con base ${minB}`
+          : `Bases entre ${minB} y ${maxB} cajas/bolsas`;
+      } else {
+        kpiBreakdown.textContent = `Base individual por SKU`;
+      }
+    }
+
+    function renderTableAndKPIs() {
+      updateFormulaHeader();
+      renderLoadedFiles();
+
+      const tbody = document.getElementById('inventory-tbody');
+      const emptyState = document.getElementById('empty-state');
+
+      if (state.consolidatedItems.length === 0) {
+        tbody.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        document.getElementById('kpi-total-skus').textContent = '0';
+        document.getElementById('kpi-active-skus').textContent = '0 con movimiento o stock';
+        document.getElementById('kpi-order-skus').textContent = '0';
+        document.getElementById('kpi-total-boxes').textContent = '0';
+        document.getElementById('kpi-boxes-breakdown').textContent = '0 cajas • 0 bolsas';
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+
+      let activeSkusCount = 0;
+      let orderSkusCount = 0;
+      let totalBultosCount = 0;
+      let totalCajas = 0;
+      let totalBolsas = 0;
+
+      const query = state.searchQuery.toLowerCase().trim();
+      const rowsHtml = [];
+
+      for (const item of state.consolidatedItems) {
+        const m = calculateRowMetrics(item);
+        const isActive = item.latestReal > 0 || m.dailyUsage > 0 || m.finalBoxes > 0;
+
+        if (isActive) activeSkusCount++;
+        if (m.finalBoxes > 0) {
+          orderSkusCount++;
+          totalBultosCount += m.finalBoxes;
+          if (item.packUnit === 'Bolsa') {
+            totalBolsas += m.finalBoxes;
+          } else {
+            totalCajas += m.finalBoxes;
+          }
+        }
+
+        if (state.hideZeroAll && !isActive) continue;
+        if (state.onlyOrder && m.finalBoxes <= 0) continue;
+        if (query && !item.id.toLowerCase().includes(query) && !item.desc.toLowerCase().includes(query)) {
+          continue;
+        }
+
+        const rowHighlight = m.finalBoxes > 0
+          ? 'bg-emerald-50/70 hover:bg-emerald-100/70'
+          : 'bg-white hover:bg-bk-cream/40';
+
+        const stockClass = item.latestReal <= 0 && m.dailyUsage > 0
+          ? 'text-bk-red font-extrabold'
+          : 'text-bk-brown font-semibold';
+
+        const equivUnits = m.finalBoxes * item.packSize;
+        const unitLabel = item.packUnit === 'Bolsa'
+          ? (m.finalBoxes === 1 ? 'bolsa' : 'bolsas')
+          : (m.finalBoxes === 1 ? 'caja' : 'cajas');
+
+        rowsHtml.push(`
+          <tr class="${rowHighlight} transition-colors">
+            <td class="py-3 px-3 font-mono text-xs font-bold text-bk-brown/75 whitespace-nowrap">
+              ${item.id}
+            </td>
+            <td class="py-3 px-3">
+              <div class="font-bold text-bk-brown leading-snug">${item.desc}</div>
+              <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+                ${item.avgWaste > 0 ? `<span class="text-[10px] font-semibold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full">Waste: ${formatNum(item.avgWaste)}/d</span>` : ''}
+                ${m.netMissingUnits > 0 ? `<span class="text-[10px] font-bold text-bk-red bg-red-50 px-2 py-0.5 rounded-full">Faltan: ${formatNum(m.netMissingUnits)} unid.</span>` : ''}
+              </div>
+            </td>
+            <td class="py-3 px-3 text-right whitespace-nowrap ${stockClass}">
+              ${formatNum(item.latestReal)}
+            </td>
+            <td class="py-3 px-3 text-right whitespace-nowrap font-medium text-bk-brown">
+              ${formatNum(m.dailyUsage)}
+            </td>
+            <td class="py-3 px-3 text-center whitespace-nowrap">
+              <button type="button" onclick="openEditor('base', '${item.id}')" title="Editar base de ${item.desc}"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-bk-orange/60 bg-orange-50/70 hover:bg-orange-100 font-extrabold text-xs text-bk-brown cursor-pointer">
+                ${item.baseBoxes} ${item.packUnit === 'Bolsa' ? (item.baseBoxes === 1 ? 'bolsa' : 'bolsas') : (item.baseBoxes === 1 ? 'caja' : 'cajas')} <span aria-hidden="true">✏️</span>
+              </button>
+            </td>
+            <td class="py-3 px-3 text-right whitespace-nowrap">
+              <div class="font-bold text-bk-brown">${formatNum(m.neededUnits)}</div>
+              <div class="text-[10px] text-bk-brown/60">(${state.coverageDays}d + ${formatNum(m.baseUnits)} base)</div>
+            </td>
+            <td class="py-3 px-3 text-center whitespace-nowrap">
+              <div class="inline-flex items-center gap-1">
+                <button type="button" onclick="openEditor('pack', '${item.id}')" title="Editar unidades por caja o bolsa"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-bk-brown/25 bg-bk-cream/50 hover:bg-bk-creamDark font-bold text-xs text-bk-brown cursor-pointer">
+                  ${item.packSize} u. <span aria-hidden="true">✏️</span>
+                </button>
+                <select onchange="updatePackUnit('${item.id}', this.value)"
+                  class="px-2 py-1.5 rounded-xl border border-bk-brown/25 bg-bk-cream/50 text-xs font-bold text-bk-brown focus:outline-none focus:ring-2 focus:ring-bk-orange cursor-pointer">
+                  <option value="Caja" ${item.packUnit === 'Caja' ? 'selected' : ''}>Caja</option>
+                  <option value="Bolsa" ${item.packUnit === 'Bolsa' ? 'selected' : ''}>Bolsa</option>
+                </select>
+              </div>
+            </td>
+            <td class="py-3 px-3 text-center whitespace-nowrap">
+              <div class="flex flex-col items-center">
+                <div class="inline-flex items-center gap-1">
+                  <input type="number" min="0" step="1" value="${m.finalBoxes}"
+                    onchange="updateManualOrder('${item.id}', this.value)"
+                    class="w-20 text-center px-2 py-1.5 rounded-xl border-2 ${m.finalBoxes > 0 ? 'border-bk-green bg-white text-bk-green font-black text-base' : 'border-bk-brown/20 bg-gray-50 text-bk-brown/50 font-bold text-sm'} focus:outline-none focus:ring-2 focus:ring-bk-green" />
+                  ${m.hasManualOverride ? `
+                    <button type="button" onclick="clearManualOverride('${item.id}')" title="Volver al cálculo automático (${m.autoBoxes})"
+                      class="text-xs text-bk-orange hover:text-bk-red font-bold cursor-pointer">↺</button>
+                  ` : ''}
+                </div>
+                ${m.finalBoxes > 0 ? `
+                  <span class="text-[10px] font-bold text-bk-green mt-0.5">
+                    ${m.finalBoxes} ${unitLabel} (${formatNum(equivUnits, 0)} u.)
+                  </span>
+                ` : ''}
+              </div>
+            </td>
+          </tr>
+        `);
+      }
+
+      tbody.innerHTML = rowsHtml.length > 0
+        ? rowsHtml.join('')
+        : `<tr><td colspan="8" class="py-8 text-center text-sm text-bk-brown/60 font-medium">No hay productos que coincidan con los filtros seleccionados.</td></tr>`;
+
+      // Actualizar KPIs
+      document.getElementById('kpi-total-skus').textContent = state.consolidatedItems.length;
+      document.getElementById('kpi-active-skus').textContent = `${activeSkusCount} con movimiento o stock`;
+      document.getElementById('kpi-order-skus').textContent = orderSkusCount;
+      document.getElementById('kpi-total-boxes').textContent = totalBultosCount;
+      document.getElementById('kpi-boxes-breakdown').textContent = `${totalCajas} cajas • ${totalBolsas} bolsas`;
+    }
+
+    // =========================================================================
+    // 6. ACCIONES INTERACTIVAS Y EXPORTACIÓN
+    // =========================================================================
+    window.updateProductBase = function (id, newValue) {
+      const parsed = Math.max(0, parseInt(newValue, 10) || 0);
+      state.savedProductBases[id] = parsed;
+      saveToStorage(STORAGE_KEY_BASES, state.savedProductBases);
+
+      const item = state.consolidatedItems.find(i => i.id === id);
+      if (item) item.baseBoxes = parsed;
+
+      delete state.manualOrders[id]; // recalcular el pedido con la nueva base
+      renderTableAndKPIs();
+      showToast(`Base guardada (${parsed}) para ID ${id}`, 'info');
+    };
+
+    // Ventana de edición (unidades por caja / base en cajas)
+    let editing = null;
+    const editDialog = document.getElementById('edit-dialog');
+    const editValue = document.getElementById('edit-value');
+
+    window.openEditor = function (type, id) {
+      const item = state.consolidatedItems.find(i => i.id === id);
+      if (!item) return;
+      editing = { type, id };
+      const unit = item.packUnit.toLowerCase();
+      const isPack = type === 'pack';
+
+      document.getElementById('edit-title').textContent = isPack ? `Unidades por ${unit}` : `Base en ${unit}s`;
+      document.getElementById('edit-product').textContent = `${item.desc} [ID: ${item.id}]`;
+      document.getElementById('edit-help').textContent = isPack
+        ? `Cuántas unidades trae 1 ${unit}.`
+        : `${unit}s de respaldo (1 ${unit} = ${item.packSize} unid.).`;
+      editValue.min = isPack ? 1 : 0;
+      editValue.value = isPack ? item.packSize : item.baseBoxes;
+      editDialog.showModal();
+      editValue.select();
+    };
+
+    function stepEditValue(delta) {
+      editValue.value = Math.max(Number(editValue.min), (parseInt(editValue.value, 10) || 0) + delta);
+    }
+
+    document.getElementById('edit-minus').addEventListener('click', () => stepEditValue(-1));
+    document.getElementById('edit-plus').addEventListener('click', () => stepEditValue(1));
+    document.getElementById('edit-cancel').addEventListener('click', () => editDialog.close());
+    document.getElementById('edit-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (editing.type === 'pack') {
+        updatePackSize(editing.id, editValue.value);
+      } else {
+        updateProductBase(editing.id, editValue.value);
+      }
+      editDialog.close();
+    });
+
+    window.updatePackSize = function (id, newValue) {
+      const parsed = Math.max(1, parseInt(newValue, 10) || 1);
+      const item = state.consolidatedItems.find(i => i.id === id);
+      const unit = item ? item.packUnit : 'Caja';
+
+      state.savedPackConfigs[id] = { size: parsed, unit };
+      saveToStorage(STORAGE_KEY_PACKS, state.savedPackConfigs);
+
+      if (item) item.packSize = parsed;
+
+      delete state.manualOrders[id]; // recalcular el pedido con el nuevo formato
+
+      renderTableAndKPIs();
+      showToast(`Formato guardado (${parsed} unid./${unit}) para ID ${id}`, 'info');
+    };
+
+    window.updatePackUnit = function (id, newUnit) {
+      const item = state.consolidatedItems.find(i => i.id === id);
+      const size = item ? item.packSize : 1;
+
+      state.savedPackConfigs[id] = { size, unit: newUnit };
+      saveToStorage(STORAGE_KEY_PACKS, state.savedPackConfigs);
+
+      if (item) item.packUnit = newUnit;
+
+      renderTableAndKPIs();
+    };
+
+    window.updateManualOrder = function (id, newValue) {
+      const parsed = Math.max(0, parseInt(newValue, 10) || 0);
+      state.manualOrders[id] = parsed;
+      renderTableAndKPIs();
+    };
+
+    window.clearManualOverride = function (id) {
+      delete state.manualOrders[id];
+      renderTableAndKPIs();
+    };
+
+    window.removeReport = function (index) {
+      state.reports.splice(index, 1);
+      state.manualOrders = {};
+      consolidateReports();
+      renderTableAndKPIs();
+      showToast('Reporte eliminado de la lista.', 'info');
+    };
+
+    function exportToCSV() {
+      if (state.consolidatedItems.length === 0) {
+        showToast('Primero carga un Reporte 543 o los datos de ejemplo.', 'error');
+        return;
+      }
+
+      const headers = [
+        'ID',
+        'Producto',
+        'Inventario Real',
+        'Uso Diario Promedio',
+        'Cobertura (Dias)',
+        'Base Producto (Cajas/Bolsas)',
+        'Necesidad Total (Unidades)',
+        'Unidades por Empaque',
+        'Tipo Formato',
+        'PEDIDO FINAL (Cajas/Bolsas Cerradas)',
+        'Total Unidades Pedidas'
+      ];
+
+      const lines = [headers.join(';')];
+
+      for (const item of state.consolidatedItems) {
+        const m = calculateRowMetrics(item);
+        if (m.finalBoxes <= 0) continue;
+
+        lines.push([
+          item.id,
+          `"${item.desc.replace(/"/g, '""')}"`,
+          item.latestReal.toFixed(2),
+          m.dailyUsage.toFixed(2),
+          state.coverageDays,
+          item.baseBoxes,
+          m.neededUnits.toFixed(2),
+          item.packSize,
+          item.packUnit,
+          m.finalBoxes,
+          m.finalBoxes * item.packSize
+        ].join(';'));
+      }
+
+      if (lines.length === 1) {
+        showToast('No hay productos con cantidad a pedir mayor a 0.', 'error');
+        return;
+      }
+
+      const csvContent = '\uFEFF' + lines.join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      const todayStr = new Date().toISOString().slice(0, 10);
+      link.href = url;
+      link.download = `Pedido_BK_EspacioUrbano_${todayStr}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      showToast('Archivo CSV descargado con bases individuales y formatos.', 'success');
+    }
+
+    function copySummaryToClipboard() {
+      if (state.consolidatedItems.length === 0) {
+        showToast('Primero carga un Reporte 543 o los datos de ejemplo.', 'error');
+        return;
+      }
+
+      const lines = [
+        `*PEDIDO INVENTARIO BK - ESPACIO URBANO*`,
+        `Cobertura: ${state.coverageDays} días + Base en cajas/bolsas por producto`,
+        `----------------------------------------`
+      ];
+
+      let count = 0;
+      for (const item of state.consolidatedItems) {
+        const m = calculateRowMetrics(item);
+        if (m.finalBoxes > 0) {
+          count++;
+          const uLabel = item.packUnit === 'Bolsa'
+            ? (m.finalBoxes === 1 ? 'bolsa' : 'bolsas')
+            : (m.finalBoxes === 1 ? 'caja' : 'cajas');
+          lines.push(`• *${m.finalBoxes} ${uLabel}* — ${item.desc} [ID: ${item.id}] (Base: ${item.baseBoxes})`);
+        }
+      }
+
+      if (count === 0) {
+        showToast('No hay productos con pedido > 0 para copiar.', 'error');
+        return;
+      }
+
+      lines.push(`----------------------------------------`);
+      lines.push(`Total productos a pedir: ${count}`);
+
+      const textArea = document.createElement('textarea');
+      textArea.value = lines.join('\n');
+      textArea.style.position = 'fixed';
+      textArea.style.left = '-9999px';
+      document.body.appendChild(textArea);
+      textArea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Resumen copiado al portapapeles. ¡Listo para WhatsApp!', 'success');
+      } catch (err) {
+        showToast('No se pudo copiar automáticamente.', 'error');
+      }
+      document.body.removeChild(textArea);
+    }
+
+    // =========================================================================
+    // 7. EVENT LISTENERS
+    // =========================================================================
+    async function handleFiles(fileList) {
+      const files = Array.from(fileList).filter(f => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'));
+      if (files.length === 0) {
+        showToast('Por favor selecciona archivos en formato PDF.', 'error');
+        return;
+      }
+
+      for (const file of files) {
+        try {
+          const parsed = await parseReport543PDF(file);
+          const existingIdx = state.reports.findIndex(r => r.fileName === parsed.fileName);
+          if (existingIdx >= 0) {
+            state.reports[existingIdx] = parsed;
+          } else {
+            state.reports.push(parsed);
+          }
+          showToast(`Cargado: ${parsed.fileName} (${parsed.items.length} insumos)`, 'success');
+        } catch (err) {
+          console.error(err);
+          showToast(err.message || `Error al leer ${file.name}`, 'error');
+        }
+      }
+
+      state.manualOrders = {};
+      consolidateReports();
+      renderTableAndKPIs();
+    }
+
+    document.getElementById('pdf-upload').addEventListener('change', (e) => {
+      handleFiles(e.target.files);
+      e.target.value = '';
+    });
+
+    const dropZone = document.getElementById('drop-zone');
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('border-bk-red', 'bg-bk-cream/60');
+    });
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.classList.remove('border-bk-red', 'bg-bk-cream/60');
+    });
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('border-bk-red', 'bg-bk-cream/60');
+      if (e.dataTransfer?.files) {
+        handleFiles(e.dataTransfer.files);
+      }
+    });
+
+    document.getElementById('btn-load-sample').addEventListener('click', () => {
+      state.reports = [JSON.parse(JSON.stringify(SAMPLE_REPORT_14_12_2026))];
+      state.manualOrders = {};
+      consolidateReports();
+      renderTableAndKPIs();
+      showToast('Reporte 543 del 14/12/2026 cargado correctamente.', 'success');
+    });
+
+    document.getElementById('input-coverage-days').addEventListener('input', (e) => {
+      state.coverageDays = Math.max(1, parseFloat(e.target.value) || 1);
+      renderTableAndKPIs();
+    });
+
+    // Botón Aplicar Base a todos (solo productos con consumo, para no pedir inactivos)
+    document.getElementById('btn-apply-bulk-margin').addEventListener('click', () => {
+      const val = Math.max(0, parseInt(document.getElementById('input-bulk-margin').value, 10) || 0);
+
+      for (const item of state.consolidatedItems) {
+        if (val > 0 && calculateRowMetrics(item).dailyUsage <= 0) continue;
+        item.baseBoxes = val;
+        state.savedProductBases[item.id] = val;
+      }
+      saveToStorage(STORAGE_KEY_BASES, state.savedProductBases);
+      renderTableAndKPIs();
+      showToast(`Base de ${val} caja(s)/bolsa(s) aplicada.`, 'success');
+    });
+
+    // Checkbox y días de tránsito Lun -> Vie
+    document.getElementById('chk-deduct-lead').addEventListener('change', (e) => {
+      state.deductLeadTime = e.target.checked;
+      document.getElementById('input-lead-days').disabled = !e.target.checked;
+      renderTableAndKPIs();
+    });
+
+    document.getElementById('input-lead-days').addEventListener('input', (e) => {
+      state.leadDays = Math.max(0, parseFloat(e.target.value) || 0);
+      renderTableAndKPIs();
+    });
+
+    document.getElementById('chk-include-waste').addEventListener('change', (e) => {
+      state.includeWaste = e.target.checked;
+      renderTableAndKPIs();
+    });
+
+    document.getElementById('search-input').addEventListener('input', (e) => {
+      state.searchQuery = e.target.value;
+      renderTableAndKPIs();
+    });
+
+    document.getElementById('chk-only-order').addEventListener('change', (e) => {
+      state.onlyOrder = e.target.checked;
+      renderTableAndKPIs();
+    });
+
+    document.getElementById('chk-hide-zero-all').addEventListener('change', (e) => {
+      state.hideZeroAll = e.target.checked;
+      renderTableAndKPIs();
+    });
+
+    document.getElementById('btn-reset-packs').addEventListener('click', () => {
+      state.savedPackConfigs = {};
+      saveToStorage(STORAGE_KEY_PACKS, state.savedPackConfigs);
+      consolidateReports();
+      renderTableAndKPIs();
+      showToast('Formatos de caja/bolsa restaurados a los valores automáticos.', 'info');
+    });
+
+    document.getElementById('btn-export-csv').addEventListener('click', exportToCSV);
+    document.getElementById('btn-copy-whatsapp').addEventListener('click', copySummaryToClipboard);
+
+    // Inicializar vista
+    renderTableAndKPIs();
+  </script>
 </body>
 </html>
